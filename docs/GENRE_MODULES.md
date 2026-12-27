@@ -52,6 +52,27 @@ Station tasks with reservations; navigation graph rebuilt on layout changes; boa
 Tests: reservation released on death/move; reward applied once on reload/retry; hidden tab does not
 advance needs. Traps: renderer-owned positions; unbounded task queues; scene restart doubling listeners.
 
+## Shooter with realistic soldiers (Dustline)
+
+Preset: `three`. The preset starts with billboards; people seen from close by need a skeleton, recorded
+movement and feet that hold the ground. That is most of the work, so prove one soldier first.
+
+| System | Data / state | Notes |
+| --- | --- | --- |
+| Drawn man and ruled man | eye height, body height, hit shapes per stance, in the sim | bullets meet the ruled man, the player sees the drawn one; keep them together in every pose |
+| Weapon hold | shouldered, aimed, carried across the body, as separate values | not sprinting: stock in the shoulder, sight under the eye; sprinting: across the chest; never at the hip |
+| Movement states | stance, slide, climb, pull, treat | each one ends at spawn, wound, death, vehicle and climb |
+| Transitions | speeds with limits, not switches | hips fall no faster than a body falls; a run into a crouch becomes a slide; friction alone brakes it |
+| Hands | an object for each action | bandage, injector, magazine; look at them close up |
+| Bodies on the ground | physics | brakes that keep a corpse calm also stop somebody pulling it: pulling needs a step of its own |
+| Bots | believed enemy positions with age and error | decide by belief, never by the true place; a helper looks who sees the place, then cover for two, then smoke |
+
+Review: strips of ahead, back, left, right, slant and change of side, each standing, crouched, prone and
+aiming, then a real fight. Tests: drawn eye against ruled eye; feet neither slide nor cross; the weapon is
+level unless he sprints; no shot while the hands are busy; the same seeds before and after for every change
+of tactics (14 matches or more); long matches that check only what must never happen.
+Traps: judging by straight runs; one match as proof; more caution that costs more lives through lost time.
+
 ## Shared building blocks to add when a genre needs them
 
 | Block | Put it in | Rule |

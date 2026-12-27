@@ -11,6 +11,10 @@ description: Review how the game looks after any visual, animation, HUD or layou
 3. `npm run evidence` → `docs/evidence/v<version>/<scene>-<viewport>.png`.
 4. Open every relevant image (Read tool). Also run `npm run dev` and watch motion for at least
    one full action cycle: stills hide foot sliding, popping, flicker and facing errors.
+   For a character that moves, capture a strip: several `SCENES` entries of one action, a few
+   `g.step` ticks apart (in 3D from the side and the front). Do it for every direction and state the
+   change can reach, including a change of direction. Watch each action to its end and into the next
+   one: one good direction says nothing about the others.
 5. Compare against the approved baseline in docs/ART_DIRECTION.md and (privately) the reference
    capture. Go through the checklist in docs/ART_DIRECTION.md §7.
 6. Write `docs/evidence/v<version>/REVIEW.md` with numbered findings (P1/P2/P3), the files that
