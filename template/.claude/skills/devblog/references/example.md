@@ -1,4 +1,4 @@
-<!-- An approved post, kept as an example of level and shape. Do not reuse its images, jokes or sentences. Links are relative to its own repository, karmiphuc/code-sculpted-armies. -->
+<!-- An approved, published post (karmiphuc/code-sculpted-armies, docs/devblog), kept as an example of level and shape. Do not reuse its images, jokes, title pattern or sentences. Its eight parts are one way to do it, not a form to fill in. The picture and two links are left out here. -->
 
 # The check said clean
 
@@ -41,7 +41,7 @@ And one rule to go with it:
 
 The check skipped every scene without an object in it. Sounds fair: no object, nothing to bump into. But men can bump into each other. In one of the skipped scenes, two pairs of soldiers were running along inside one another.
 
-![Left: one pair put back in its old places, two men in one body. Right: the same moment after the repair](game-before-after.webp)
+*(Picture: Left: one pair put back in its old places, two men in one body. Right: the same moment after the repair.)*
 
 The check never lied. It just never said "by the way, I skipped 39 scenes".
 
@@ -92,8 +92,6 @@ If you only take one, take number four. You get to break things and call it work
 ## What's next
 
 There are still 24 smaller objects without a contract that says who holds them and where, so the work is not over. But I'm excited for it. From now on, when something new is wrong in a way we have taught it, the film says "no" before my eyes have to.
-
-If you want to build an object yourself, here is [the page that walks you through a mortar](../../skills/code-sculpted-armies/kit/docs/ADD-AN-OBJECT.md). For the older lessons there is [how we worked](../how-we-worked.md).
 
 Now go crack one open.
 

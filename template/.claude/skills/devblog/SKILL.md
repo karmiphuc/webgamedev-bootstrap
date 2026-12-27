@@ -1,11 +1,13 @@
 ---
 name: devblog
-description: Writes a personal devblog post in Karmi's voice about a release, a big pull request or a finished piece of work, in any repository, from its real history. Use it whenever Karmi asks for a devblog, dev log, release story, learning notes, "write this up", "share what we learned" or a post about a PR or version, even without the word devblog. Also use it to offer a post, in one line, right after a major version is released or a big pull request with a real lesson is merged. Not for changelogs, release notes, READMEs, API docs or commit messages.
+description: Writes a personal devblog post in Karmi's voice about a release, a big pull request or a finished piece of work, in any repository, from its real history. Use it whenever Karmi asks for a devblog, a dev log, a release story, learning notes to publish, "share what we learned", or a post about a PR or version, even without the word devblog. Also use it to offer a post, in one line, right after a major version is released or a big pull request with a real lesson is merged. Not for changelogs, release notes, pull request texts, READMEs, a project's own working notes, API docs or commit messages.
 ---
 
 # Devblog
 
 A devblog post is one person telling friends what happened, what it felt like, and what they can take home. The changelog already says what changed. This says why anybody should care.
+
+It is written for Karmi. If the repository belongs to somebody else, keep the method, leave `references/voice.md` aside, and ask for their name and how they like to sound.
 
 Two things make or break it:
 
@@ -14,7 +16,7 @@ Two things make or break it:
 
 ## 1. Is there a story?
 
-A post is worth it when something was hard, surprising, wrong for a while, or changed how the work is done. A version bump, a dependency update or a row of small fixes is not. A blog that posts only when it has something to say gets read.
+A post is worth it when something was hard, surprising, wrong for a while, or changed how the work is done. A version bump, a dependency update or a row of small fixes is not.
 
 This holds even when Karmi names the change. Then say in a line why it is no post, put a ready changelog entry in the message (without editing the file), and point to a better story nearby if the history has one. If Karmi still wants the post, write it, and keep it as short as the story: 200 words are fine.
 
@@ -55,7 +57,7 @@ Read `references/voice.md` for how Karmi sounds, and `references/example.md` for
 The shape, about 800 to 1,200 words. Merge or drop parts rather than squeeze all eight in:
 
 1. **Title** that makes a friend curious: a small sentence, not a topic. "The check said clean", not "Improvements to scene validation".
-2. **Hello.** A greeting, the breakfast, how things are. Two or three short paragraphs. If one real detail can carry the idea of the post, let it (an egg looks done from outside until you crack it). If it does not fit by itself, let it be just breakfast.
+2. **Hello.** A greeting, the breakfast, how things are. Two or three short paragraphs. If one real detail can carry the idea of the post, let it. If it does not fit by itself, let it be just breakfast.
 3. **Short version.** Three or four bullets for people who leave now.
 4. **Where it started.** The trouble, told so that someone outside the project sees it. Explain every project word or drop it.
 5. **What happened.** Two to four parts with headings that say something. Include what went wrong on our side.
@@ -67,7 +69,7 @@ Passion comes from specifics, not from adjectives. "A hand that closed on the ai
 
 ### The topical part
 
-Search for something recent and relevant. Prefer the original source, check whether there is a newer edition, and confirm a number in two places before using it. Quote it as worded ("completely agree that they always check" is not "check"). Say so when the source has something to sell. If the page itself will not open, two independent places that quote the same words will do, and the message says that nobody read the original. With less than that, drop it. If nothing fits, leave the section to the lesson alone: a forced trend is worse than none.
+Search for something recent and relevant. Prefer the original source, check whether there is a newer edition, and confirm a number in two places before using it. Quote it as worded ("completely agree that they always check" is not "check"). Say so when the source has something to sell. If you cannot open the page, leave its numbers out: search excerpts and reprints of one press release are not a second source. Say in the message what you would have used, so that Karmi can open it and decide. If nothing fits, leave the section to the lesson alone: a forced trend is worse than none.
 
 ## 5. Check it like a stranger
 
@@ -88,7 +90,7 @@ In the message, give the link or the text, and then list:
 
 ## Making it a habit in a repository
 
-When Karmi wants this at every major release, add this line to the repository's `AGENTS.md` or `CLAUDE.md`, so that every agent sees it at the right moment:
+When Karmi wants this at every major release, the repository's `AGENTS.md` or `CLAUDE.md` needs one line, so that every agent sees it at the right moment. Look first: games made from webgamedev-bootstrap already have it, and a second one there would clash with the next update of the kit. Elsewhere add:
 
 > After a major release or a big merged pull request with a real lesson, offer a devblog post (skill: `devblog`).
 

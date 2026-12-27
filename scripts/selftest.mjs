@@ -9,6 +9,7 @@
 //      never touches game-owned files, reports conflicts, --resolved, --check
 //   D. locks: pre-push refuses main, PR gate (owner label, visual review,
 //      decision records, append-only fixtures), save shape guard
+//   E. the devblog skill's facts.sh, in small odd repositories
 //
 //   node scripts/selftest.mjs [--only canvas,three] [--fast]   (--fast: no browser tests/soak)
 
@@ -183,6 +184,8 @@ try {
     expect("D shape guard: schema:accept refuses to paper over it", sh("npm", ["run", "schema:accept"], dir), { status: "nonzero" });
     writeFileSync(statePath, original);
   }
+  // ---------------------------------------------------------------- E
+  expect("E devblog facts: accents, corrected posts, small, shallow and empty repositories", sh("bash", [join(ROOT, "scripts/devblog-facts.test.sh"), join(ROOT, "template/.claude/skills/devblog/scripts/facts.sh"), join(work, "facts")], ROOT), { notText: /FAULT/ });
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

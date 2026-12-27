@@ -1,6 +1,6 @@
 # How Karmi sounds
 
-Drawn from Karmi's public notes (`learning-journey`, 2015 to 2018, mostly Vietnamese), the GitHub profile, and an approved post. Karmi writes English as a second language and likes it plain.
+Karmi writes English as a second language and likes it plain.
 
 ## Always
 
@@ -27,4 +27,4 @@ A word or two is welcome where it comes naturally, with the meaning beside it. N
 - Essay tricks: a row of rhetorical questions, "it's not X, it's Y" more than once, three adjectives in a row, a punchline after every paragraph
 - Unexplained jargon and file names in the story. They belong in a link.
 - Feelings nobody named. See "Ask for the personal part" in SKILL.md.
-- What earlier posts used up: the egg, the soda bottle, the raisins, and "where I come from" after the greeting.
+- What earlier posts used up, `example.md` included: its egg, soda bottle, raisins, title pattern and "where I come from".
