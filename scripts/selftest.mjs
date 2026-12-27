@@ -259,7 +259,11 @@ try {
     git(dir, "checkout", "-q", ".");
     // A game that changed its check script still gets scripts that work: what they call is a file of its own
     writeFileSync(join(dir, "tools/check.mjs"), readFileSync(join(dir, "tools/check.mjs"), "utf8") + "\n// mine\n");
-    boot(up, [".", "--no-install"], dir);
+    rmSync(join(dir, "tools/tool.mjs")); // as in a game from before this file
+    const lockFile = join(dir, "bootstrap.lock.json"), before = JSON.parse(readFileSync(lockFile, "utf8"));
+    delete before.files["tools/tool.mjs"];
+    writeFileSync(lockFile, JSON.stringify(before, null, 2) + "\n");
+    expect("C an older game with its own check script gets the tool starter", boot(up, [".", "--no-install"], dir), { text: /added\s+tools\/tool\.mjs/ });
     expect("C the tool starter comes with the scripts that need it", node(["tools/tool.mjs", "nothing"], dir), { status: 1, text: /tool\.mjs knows/ });
     git(dir, "checkout", "-q", ".");
     // A folder of the game that is a link: nothing is written outside the game
