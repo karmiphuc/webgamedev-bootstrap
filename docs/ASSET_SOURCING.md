@@ -16,6 +16,7 @@ actually found in `public/assets/provenance.json`.
 | Poly Pizza | low-poly 3D models | mixed CC0 / CC-BY | attribution string per model |
 | ambientCG | PBR textures, HDRIs | CC0 | Emberfall used a texture dependency from it |
 | [Patina](https://github.com/Kim2091/patina-toolset) | tiling PBR textures drawn from text recipes, no scans and no diffusion | your own render: `project-original` | **first choice for close-up 3D surfaces on a Windows or Linux PC with a graphics card**; see "Patina or a scan?" |
+| [Susuki](https://github.com/Baylel-Games/susuki) | pixel-art voxel models drawn in code, baked to sprites from any angle | your own models: `project-original`; its example art: MIT | optional style, only when the owner asks for it; see the `use-susuki` skill |
 | Lospec | palettes, pixel tutorials | palettes free to use | pick a palette before recolouring packs |
 | Freesound | SFX recordings | mixed CC0 / CC-BY / CC-BY-NC | NC is not allowed under public policies |
 | Google Fonts | UI fonts | OFL-1.1 / Apache-2.0 | bundle the font file for offline play |

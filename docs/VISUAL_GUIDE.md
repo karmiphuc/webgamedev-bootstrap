@@ -28,6 +28,7 @@ asset you add. Keep captures in `reference/` (git-ignored).
 | Side-view pixel crew/ship (Pixel Piracy) | authored or generated source → hard-edge quantise → per-pose atlases with hand anchors | `phaser` or `canvas` | Pirate: generated source converted to hard-edge cells, weapons as separate layers with grip points |
 | Isometric ARPG (Diablo II) | rigged 3D models rendered to directional sprite atlases with a fixed camera | `three` (billboards) or `canvas` | Emberfall: Blender + three.js bake, 8/16 facings, fixed root/scale/light, trimmed but never resized |
 | Tactical portraits/layers (Battle Brothers) | layered paper-doll PNGs with anchors | `canvas` | Ashen: separate worn layer vs inventory icon; preserve original perspective |
+| Optional, only when the owner asks for it: sprite-stack look, top-down or 3/4 | voxel models written in code, baked to sprites with Susuki (§3.6) | `canvas` or `phaser` | Shinobi Hollow prototype: 13 models in one session, from keep to paper lantern |
 | 3D MOBA / action (Dota, MLBB) | low-poly CC0 GLB models (Quaternius, KayKit, Kenney 3D) or billboards to start | `three` | start with billboards for gameplay; swap to GLB once the loop is fun |
 
 ## 3. Pipelines in detail
@@ -67,6 +68,24 @@ asset you add. Keep captures in `reference/` (git-ignored).
 - Engine asset stores and itch.io pages host many licences. The licence is per asset: read it on
   the author's page or in the bundled LICENSE. Export to PNG/GLB/OGG; no engine files at runtime.
 - Godot `.tres`/`.tscn` animation data does not transfer; re-express frame timings in your atlas JSON.
+
+### 3.6 Sprite stacks: voxel models in code (Susuki)
+- An object is a stack of flat slices drawn in code. It turns and takes light like 3D and still reads as pixel art.
+  The `use-susuki` skill bakes such models into ordinary sprites; the game never needs the engine.
+- **An option, never the default.** The reference game decides the look; take this one only when the owner asks for it.
+- It suits a **new** game, or a full replacement. It does not mix with an existing pack.
+- The engine itself (Rust, WebGPU) gives a turning camera, wind and night lamps, and takes the game off this kit.
+
+### 3.7 Buildings painted in code (DEEPHOLD)
+For smooth, painted looks a building can also be drawn with canvas calls and cached as a picture.
+- **Whole roofs from afar, open ones up close.** Open boxes seen from above all look alike. A roof gives each house a
+  shape; fading the nearest roofs when the player zooms in keeps the life inside visible. Hide the people under a
+  closed roof, and move the hearth's light from the roof to the front of the house.
+- **Let looks follow what happened.** Read the wall material and the years a house has stood from the simulation. A hut
+  becomes a house with a garden, and nobody has to be told that the village is doing well.
+- **Give a family one colour** and use it for door, shutters and awning. Give each trade one large sign: a forge fire,
+  grain domes, drying herbs.
+- **A visual layer only reads.** Same seed, layer on and off, same state hash.
 
 ## 4. Coherence rules (summary)
 
