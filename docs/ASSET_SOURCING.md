@@ -42,7 +42,8 @@ What was measured (Patina 1.0.2, December 2026, on 4 processor cores **without a
   scan that already does the job.
 - Speed on a real graphics card has not been measured by us. The author reports 5 to 8 s for a 2K export
   on an RTX 5080.
-- To see and time it on your own PC, without knowing which is which: [labs/patina-blind](../labs/patina-blind/README.md).
+- To compare new objects from both tools, and to time Patina, on your own PC and without knowing which is which:
+  [labs/patina-blind](../labs/patina-blind/README.md).
 
 Set up once, beside the game and not inside it (needs git and [uv](https://docs.astral.sh/uv/)):
 
