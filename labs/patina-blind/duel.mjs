@@ -20,6 +20,7 @@ const { values: o, positionals: [what, name, side] } = parseArgs({ allowPosition
   object: { type: "string" }, device: { type: "string", default: "gpu" }, seed: { type: "string", default: String(Date.now() % 1e9) }, "no-vote": { type: "boolean" }, at: { type: "string", multiple: true },
 } });
 const folder = (n) => { const d = join(DUELS, n ?? ""); return n && existsSync(join(d, "duel.json")) ? d : stop(`No such duel: ${n}. There are: ${existsSync(DUELS) ? readdirSync(DUELS).join(" ") : "none"}`); };
+const slash = (path) => path.replaceAll("\\", "/"); // Windows takes these too, and no shell eats them
 const fill = (file, values) => readFileSync(join(HERE, "duel", file), "utf8").replace(/\{\{(\w+)\}\}/g, (_, k) => values[k] ?? stop(`${file} asks for ${k}`));
 
 function start() {
@@ -31,10 +32,10 @@ function start() {
   mkdirSync(dir, { recursive: true });
   write(join(dir, "duel.json"), { object, seed: +o.seed, device: o.device });
   for (const s of SIDES) {
-    const own = join(dir, s), look = `node ${JSON.stringify(join(HERE, "duel.mjs"))} look ${id} ${s}`;
+    const own = join(dir, s), look = `node "${slash(join(HERE, "duel.mjs"))}" look ${id} ${s}`;
     mkdirSync(own);
-    write(join(own, "BRIEF.md"), fill("BRIEF.md", { ...object, parts: object.parts.map((p) => "- " + p).join("\n") }) + "\n" + fill(s + ".md", { mechs: MECHS, patina: PATINA, exe: exe("patina"), device: o.device, look }));
-    write(join(own, "PROMPT.md"), `Build one 3D object. Read ${join(own, "BRIEF.md")} first and follow it exactly. Your folder is ${own}; write and change nothing outside it. Commit nothing.\n`);
+    write(join(own, "BRIEF.md"), fill("BRIEF.md", { ...object, parts: object.parts.map((p) => "- " + p).join("\n") }) + "\n" + fill(s + ".md", { mechs: slash(MECHS), patina: slash(PATINA), exe: slash(exe("patina")), device: o.device, look }));
+    write(join(own, "PROMPT.md"), `Build one 3D object. Read ${slash(join(own, "BRIEF.md"))} first and follow it exactly. Your folder is ${slash(own)}; write and change nothing outside it. Commit nothing.\n`);
   }
   say(`\nTHE OBJECT: ${object.name}\nDUEL: ${id}\n\nNow two fresh agents, one after the other, each with nothing but its own prompt:\n${SIDES.map((s) => "  " + join(dir, s, "PROMPT.md")).join("\n")}\nThen: node duel.mjs judge ${id}`);
 }

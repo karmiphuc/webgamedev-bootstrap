@@ -44,7 +44,8 @@ patina export art/pump.py --format glb --device gpu -o OUT                      
 
 ## 4. Bring it in
 
-- **Texture:** pack the PNGs into three WebP files with Patina's own Python, which has Pillow:
+- **Texture:** pack the PNGs into three WebP files with Patina's own Python, which has Pillow (on Windows
+  `.venv/Scripts/python.exe`):
 
   ```sh
   ../patina-toolset/.venv/bin/python .claude/skills/use-patina/scripts/pack.py OUT wall public/assets/textures
