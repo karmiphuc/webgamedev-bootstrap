@@ -4,7 +4,7 @@ A generator plus a tested template for starting **personal browser remakes of ex
 deterministic simulation, swappable renderer (pixel canvas, Phaser, three.js), licence-gated
 asset pipeline, visual-review workflow, and a lean test suite that runs against the shipped
 artifact. Distilled from four earlier projects
-(Ashen Company, Emberfall, Pirate Crew, Wayfarer Guild; see [docs/LESSONS.md](docs/LESSONS.md)).
+(Ashen Company, Emberfall, Pirate Crew, Wayfarer Guild) and extended with what a fifth, Dustline, taught (see [docs/LESSONS.md](docs/LESSONS.md)).
 
 ## Start a new game
 
@@ -60,12 +60,12 @@ Every game carries `docs/CHARTER.md` with three tiers:
 | Doc | For |
 | --- | --- |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | the system design, options considered, decisions |
-| [LESSONS.md](docs/LESSONS.md) | evidence from the four earlier repos, and bugs caught while building this |
+| [LESSONS.md](docs/LESSONS.md) | evidence from five projects, and bugs caught while building this |
 | [CLONE_PLAYBOOK.md](docs/CLONE_PLAYBOOK.md) | from "I want X" to a playable remake, phase by phase |
 | [VISUAL_GUIDE.md](docs/VISUAL_GUIDE.md) | measuring a reference look, choosing an art pipeline, coherence rules |
 | [ASSET_SOURCING.md](docs/ASSET_SOURCING.md) | where to find assets and how licences map to policies |
 | [TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md) | why the tests are shaped this way |
-| [GENRE_MODULES.md](docs/GENRE_MODULES.md) | MOBA, ARPG, tactics, management, crew-sim checklists |
+| [GENRE_MODULES.md](docs/GENRE_MODULES.md) | MOBA, ARPG, tactics, management, crew-sim, shooter checklists |
 
 ## Maintaining the bootstrap
 

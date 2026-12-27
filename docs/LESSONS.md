@@ -12,6 +12,10 @@ environment's network proxy refused the connection, so nothing here is derived f
 | pirate-crew-web (Pixel Piracy-like) | TypeScript 5.9.3, Phaser 3.90.0, Vite 7.3.6, Vitest 4.1.11, Playwright 1.56.1 | 28 commits, 14 test files |
 | wayfarer-guild v2 (Dungeon Village 2-like) | plain JS + Canvas 2D, no npm deps, Node scripts, Python atlas tools | 78 commits, 39 test scripts |
 
+A fifth project was added on 2026-12-27, from its pull requests and test runs of the two days before:
+Dustline, a 20 v 20 third-person desert shooter (three.js 0.188 on WebGPU, Vite, TypeScript,
+recorded human movement, 28 test files). Its lessons are in "Realistic 3D characters" below.
+
 ## What worked (kept)
 
 | Lesson | Seen in | Bootstrap mechanism |
@@ -49,6 +53,26 @@ environment's network proxy refused the connection, so nothing here is derived f
 | Public repo containing restricted art | Ashen credits note Legends terms (permission required) | `private-personal` policy refuses public deploy |
 | Per-scenario browser scripts multiplying | Pirate has 10 `*-browser-check.mjs` scripts | one Playwright suite with shared helpers and a debug API |
 | CI publishing a superseded build / wrong Pages mode | Ashen release.yml preflight + superseded-build rejection | single deploy job after verify; `configure-pages` enablement; live verification |
+
+## Realistic 3D characters and combat bots (Dustline)
+
+Guidance, not enforced by a gate, unless the last column names a file a game receives.
+
+| What happened | Lesson | Where it lives here |
+| --- | --- | --- |
+| Running was reported as fixed after looking at men who ran straight ahead; the owner saw at once that strafing men threw their legs out sideways | Review a movement in every direction and stance, then in real play, before calling it right | `visual-review` skill, GENRE_MODULES "Shooter" |
+| Every test was green while the movement looked wrong | Tests prove behaviour. Film strips of 12 to 36 frames, from the side and the front, found nearly every visual fault | `visual-review` skill |
+| Targets for "a good step" were invented and had to be thrown away | Measure the reference recording with the same tool, or say that there is no measurement | template AGENTS.md rule 10 |
+| Soldiers carried the rifle at the hip; helpers bandaged with empty hands | Ask what a real person would do and hold. Every action needs its object in the hand | GENRE_MODULES "Shooter" |
+| In the first slide the drawn head was 30 cm below the place where a shot at the head counted | A new pose changes the hit shapes and the eye height too. Test drawn against ruled position | GENRE_MODULES "Shooter" |
+| Holding the run key stood the player up again one step after he crouched | Test an action with the keys that are already held down | template AGENTS.md traps |
+| A helper climbed a wall with a wounded man still in his hands, because the climb left the update function early | A new actor state must end at death, spawn, vehicle and climb. Look for early returns | template AGENTS.md traps |
+| Raising one shared "ready" number changed stance, falls, reloads and stairs | Give a new meaning a value of its own | GENRE_MODULES "Shooter" |
+| One battle showed 8.7 % kills by one weapon, five others 2 to 6 % | Compare bot changes on the same seeds, before and after, over many matches | GENRE_MODULES "Shooter" |
+| Averages did not explain why rescues failed; a one-line timeline for each case did (helpers gave up when they saw an enemy 30 m away) | Print single cases as text before tuning numbers | GENRE_MODULES "Shooter" |
+| A fault turned up in long battles after all 28 test files had passed | Finish with long bot matches that check only what must never happen | `tests/locked/soak.test.ts`, `invariants()` |
+| Eight test limits were loosened over two pull requests | List old value, new value and reason in the PR, so that the owner can object | template AGENTS.md traps |
+| The town's textures did not fit the memory of a machine without a graphics chip, and the page was killed | Shrink textures at load for test captures (the kit has no tool for that). Such a machine never proves frame rate or feel | template AGENTS.md traps (second half) |
 
 ## Bugs this bootstrap's own tests caught while it was built
 
