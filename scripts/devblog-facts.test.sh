@@ -13,4 +13,8 @@ git clone -q --depth 1 "file://$T/accents" "$T/shallow"; cd "$T/shallow"; o=$(ba
 mkdir -p "$T/none"; cd "$T/none"; o=$(GIT_CEILING_DIRECTORIES="$T" bash $F 2>&1); ok "outside a repository it says so once" '! grep -q "fatal" <<<"$o" && grep -qi "not a git repository" <<<"$o"'
 new empty; o=$(bash $F 2>&1); ok "no commits yet: said plainly" '! grep -q fatal <<<"$o" && grep -qi "no commit" <<<"$o"'
 new tags; echo a>a; c a; git tag v1; echo b>b; c b; git tag v2; o=$(bash $F); ok "on a tag: since the tag before" 'grep -q "Commits: 1 " <<<"$o"'; cd "$T/accents"; o=$(cd docs && bash $F); ok "from a subfolder" 'grep -q "Commits: 1 " <<<"$o"'
+new renamed; mkdir -p blog; seq 40 >blog/one.md; c "the post"; echo b>b; c "work before the move"; mkdir docs; git mv blog docs/devblog; c "move the folder"; echo d>d; c "work after"; o=$(bash $F 2>&1); e=$?; ok "a moved post: an answer, counted from the day it was written" '[ $e = 0 ] && grep -q "work before the move" <<<"$o" && grep -q "Commits: 3 " <<<"$o"'
+new fixtures; echo a>a; c a; git tag v1; mkdir -p tests/fixtures/posts; echo x>tests/fixtures/posts/sample.md; c "a test file"; echo b>b; c b; o=$(bash $F 2>&1); ok "a post in the test files is no post" 'grep -q "since the tag v1" <<<"$o"'
+new side; mkdir -p docs/devblog; echo a>a; c a; git checkout -qb s; echo p>docs/devblog/p.md; c post; git checkout -q main; echo m>m; c "main work"; git merge -q --no-edit s; echo z>z; c after; o=$(bash $F 2>&1); ok "a post that came by a merge" 'grep -q "newest post: docs/devblog/p.md" <<<"$o"'
+for i in $(seq 40); do echo "$i">"n$i"; c "n$i"; done; o=$(bash $F 2>&1); ok "many commits: the end of the list is there" 'grep -q "Earlier posts" <<<"$o"'
 exit $bad
