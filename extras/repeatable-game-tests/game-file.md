@@ -26,7 +26,7 @@ Everything a project has to say about itself. Leave out what it does not have: w
 | `eye.page` | Function in the page that defines `settle(scene)`, `frame()` and `run(seconds)`. There you have `dice(n, ms)`, `pulse(ms)`, `arrived()`, `held` and `still` |
 | `eye.move` | Code that turns the camera, or changes anything else that shows on the canvas, for the check that the field is drawn anew |
 | `eye.scenes` | `{ name: { ...what settle needs, check, shots: [{ name, bare, do: [code] }] } }`. `bare` hides the interface. `check` is code that must be true, such as "there are still 12 boats". It runs after `settle`, when timers obey the made-up clock: `setTimeout` would never go off, wait with `arrived()` |
-| `eye.everyday(files)` | Which scenes a run without `--full` shows |
+| `eye.everyday(files)` | Which scenes a run without `--full` shows. With none the answer is `UNSURE` |
 | `eye.size`, `.style`, `.args` | Optional: picture size, extra CSS, extra Chrome switches. If the game's own scripts start Chrome with switches, take the same |
 | `eye.playwright` | Optional: path of a `playwright-core/index.mjs` elsewhere on the computer. The sample takes it from the environment variable `PLAYWRIGHT_CORE`, so that no path of yours stands in the project |
 | `eye.chrome` | Optional: path of a Chrome or Chromium, if the installed Chrome is not to be used |

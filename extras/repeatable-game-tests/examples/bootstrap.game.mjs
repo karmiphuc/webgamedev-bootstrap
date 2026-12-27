@@ -52,12 +52,15 @@ export default {
       // The path says "paused", so a turn of the game's loop draws and plays nothing. Phaser draws in a loop of its own, and
       // smooths time over ten turns
       const draw = () => { __game.render(); for (let i = 0; i < 12; i++) pulse(clock) }
-      // until: play on, a second at a time, until this is true. Its check says so if it never comes
+      // until: play on, a second at a time, until this is true. If a change you want makes that impossible (the hero no
+      // longer falls), change the scene, not the game
       window.settle = async ({ seed, until }) => {
         await drawn()
         dice(seed, clock += 50)
         __game.newGame(seed)
+        still = true
         for (let s = 0; until && s < 600 && !eval(until); s++) { __game.step(20); dice(1937 + s, clock += 50); pulse(clock) }
+        if (until && !eval(until)) throw new Error('the scene never came to: ' + until)
       }
       window.frame = async () => draw()
       // The clock goes with the ticks, so what moves by itself (Phaser's tweens and animations, CSS not) moves as well
@@ -67,7 +70,8 @@ export default {
       window.repaint = async () => { await paint(); draw(); await drawn() }
     },
     // The hero walks. If your game has no "move", take any command that shows
-    move: '(__game.command({ type: "move", x: 4, y: 3 }), run(3))',
+    // After a defeat nobody walks, so a new game comes first
+    move: '(__game.state().phase === "play" || __game.newGame(9), __game.command({ type: "move", x: 4, y: 3 }), run(3))',
     everyday: () => ['start', 'later', 'bats', 'end'],
     // Everything a player can see should be in one of these. What is in none, the check is blind to
     scenes: {

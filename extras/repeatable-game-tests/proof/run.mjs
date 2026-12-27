@@ -4,7 +4,7 @@
 //   units   the unit tests your change can reach
 //   rules   seeded battles without a browser: the same course to the last bit, or from which part on not
 //   eye     fixed pictures, compared dot by dot, and one sheet of what changed. What differs is taken twice (--once: not),
-//           and is UNSURE if a version differs from itself
+//           and is UNSURE if a version differs from itself, or if no scene was chosen
 // FAIL is a fault, exit code 1. CHANGED is a fact, exit code 3: right if you meant it. 0: nothing changed. What this game is like stands in game.mjs beside this file.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { constants, setPriority } from 'node:os'
