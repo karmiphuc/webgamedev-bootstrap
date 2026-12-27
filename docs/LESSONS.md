@@ -62,7 +62,7 @@ Guidance, not enforced by a gate, unless the last column names a file a game rec
 | --- | --- | --- |
 | Running was reported as fixed after looking at men who ran straight ahead; the owner saw at once that strafing men threw their legs out sideways | Review a movement in every direction and stance, then in real play, before calling it right | `visual-review` skill, GENRE_MODULES "Shooter" |
 | Every test was green while the movement looked wrong | Tests prove behaviour. Film strips of 12 to 36 frames, from the side and the front, found nearly every visual fault | `visual-review` skill |
-| Targets for "a good step" were invented and had to be thrown away | Measure the reference recording with the same tool, or say that there is no measurement | AGENTS.md rule 10 |
+| Targets for "a good step" were invented and had to be thrown away | Measure the reference recording with the same tool, or say that there is no measurement | template AGENTS.md rule 10 |
 | Soldiers carried the rifle at the hip; helpers bandaged with empty hands | Ask what a real person would do and hold. Every action needs its object in the hand | GENRE_MODULES "Shooter" |
 | In the first slide the drawn head was 30 cm below the place where a shot at the head counted | A new pose changes the hit shapes and the eye height too. Test drawn against ruled position | GENRE_MODULES "Shooter" |
 | Holding the run key stood the player up again one step after he crouched | Test an action with the keys that are already held down | template AGENTS.md traps |
@@ -72,7 +72,7 @@ Guidance, not enforced by a gate, unless the last column names a file a game rec
 | Averages did not explain why rescues failed; a one-line timeline for each case did (helpers gave up when they saw an enemy 30 m away) | Print single cases as text before tuning numbers | GENRE_MODULES "Shooter" |
 | A fault turned up in long battles after all 28 test files had passed | Finish with long bot matches that check only what must never happen | `tests/locked/soak.test.ts`, `invariants()` |
 | Eight test limits were loosened over two pull requests | List old value, new value and reason in the PR, so that the owner can object | template AGENTS.md traps |
-| The town's textures did not fit the memory of a machine without a graphics chip, and the page was killed | Shrink textures at load for test captures, and step the clock by hand. Such a machine never proves frame rate or feel | template AGENTS.md traps |
+| The town's textures did not fit the memory of a machine without a graphics chip, and the page was killed | Shrink textures at load for test captures (the kit has no tool for that). Such a machine never proves frame rate or feel | template AGENTS.md traps (second half) |
 
 ## Bugs this bootstrap's own tests caught while it was built
 
