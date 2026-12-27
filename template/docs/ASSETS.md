@@ -55,12 +55,11 @@ attribution, or AI art has no generator record.
 5. Copy the licence text to `public/assets/LICENSES/<pack-id>.txt`.
 6. `npm run assets -- credits`, then `npm run check`.
 
-### Realistic textures (3D games with a close camera)
+### Realistic textures and props (3D games with a close camera)
 
 On a Windows or Linux PC with a graphics card, try [Patina](https://github.com/Kim2091/patina-toolset)
-first: it draws tiling PBR textures from text recipes. On a Mac, or without a graphics card, start with a
-CC0 scan (Poly Haven, ambientCG). Not for pixel art or a high camera. Setup, limits and how to record it:
-[Patina or a scan?](https://github.com/karmiphuc/webgamedev-bootstrap/blob/main/docs/ASSET_SOURCING.md#patina-or-a-scan)
+first; on a Mac, or without a graphics card, start with a CC0 scan (Poly Haven, ambientCG). Not for pixel
+art or a high camera. The `use-patina` skill has the steps. The game never depends on Patina.
 
 ## 4. Formats and budgets
 

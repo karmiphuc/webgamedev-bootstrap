@@ -37,6 +37,8 @@ with sliders), the surface has no licence to track, and its page shows a change 
 
 What was measured (Patina 1.0.2, December 2026, on 4 processor cores **without a graphics card**):
 - Blind judges preferred Patina to hand-written numpy for a brick wall, and numpy for gravel.
+- The owner chose blind between two welding robots built from one brief: Patina's in all three pictures of the
+  whole and one close-up, AnyMechs' in the other three close-ups (motor, hoses, turret). One object, so a first direction.
 - Remaking two scanned metals for AnyMechs took an agent 22 minutes and 327k tokens. Close up the result
   tied with the scans in 6 of 12 comparisons and was slightly behind in the other 6. So do not remake a
   scan that already does the job.
@@ -57,6 +59,9 @@ uv run patina export GAME/art/textures/wall.pat --device gpu --profile png --siz
 ```
 
 `--device gpu` stops with an error when it finds no graphics card, instead of going on slowly without one.
+
+Every new game has the `use-patina` skill, which leads an agent through all of this. It is loosely coupled on
+purpose: the game gets finished files and never needs Patina, not to build, to test or to run.
 
 Bringing the result into a game:
 - Keep the `.pat` in the game's repository, for example in `art/textures/`: it is the source. A recipe
