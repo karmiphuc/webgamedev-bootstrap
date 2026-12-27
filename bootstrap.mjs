@@ -276,6 +276,8 @@ function init(o) {
   );
 
   run(target, process.execPath, ["tools/assets.mjs", "credits"]);
+  // Windows knows no "executable", and without it Git skips the push hook on Linux and macOS. So Git is told
+  if (process.platform === "win32") git(target, "update-index", "--add", "--chmod=+x", ".githooks/pre-push");
   if (o.install) run(target, "npm", ["ci", "--no-audit", "--no-fund"]);
 
   console.log(`\nbootstrapped "${name}" (${slug}) in ${target}`);

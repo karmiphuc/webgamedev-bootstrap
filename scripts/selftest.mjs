@@ -86,6 +86,7 @@ try {
     expect(`A ${renderer}: ${fast ? "check" : "check:full"}`, sh("npm", ["run", fast ? "check" : "check:full"], dir), { text: /all checks passed/ });
     if (!fast) expect(`A ${renderer}: npm run soak on its own`, sh("npm", ["run", "soak"], dir), { text: /3 passed/ });
     commit(dir, "bootstrap");
+    expect(`A ${renderer}: the push hook is executable for everybody`, git(dir, "ls-files", "-s", ".githooks/pre-push"), { text: /^100755/ });
     expect(`A ${renderer}: re-run is a no-op`, boot(ROOT, ["."], dir), { text: /sync: up to date/ });
     expect(`A ${renderer}: working tree unchanged after re-run`, git(dir, "status", "--porcelain"), { notText: /\S/ });
     expect(`A ${renderer}: --check reports up to date`, boot(ROOT, [".", "--check"], dir), { text: /up to date/ });
@@ -256,6 +257,11 @@ try {
     for (const f of ["src/core/hash.ts", "tools/check.mjs"]) writeFileSync(join(dir, f), readFileSync(join(dir, f), "utf8").replace(/\r?\n/g, "\r\n"));
     expect("C Windows line endings are not an edit", boot(up, [".", "--no-install"], dir), { notText: /kept\s+(src\/core\/hash\.ts|tools\/check\.mjs)/ });
     git(dir, "checkout", "-q", ".");
+    // A game that changed its check script still gets scripts that work: what they call is a file of its own
+    writeFileSync(join(dir, "tools/check.mjs"), readFileSync(join(dir, "tools/check.mjs"), "utf8") + "\n// mine\n");
+    boot(up, [".", "--no-install"], dir);
+    expect("C the tool starter comes with the scripts that need it", node(["tools/tool.mjs", "nothing"], dir), { status: 1, text: /tool\.mjs knows/ });
+    git(dir, "checkout", "-q", ".");
     // A folder of the game that is a link: nothing is written outside the game
     const outside = join(work, "outside-tools");
     cpSync(join(dir, "tools"), outside, { recursive: true });
@@ -395,7 +401,7 @@ try {
     const original = readFileSync(statePath, "utf8");
     writeFileSync(statePath, original.replace("    kills: 0,", "    kills: 0,\n    score: 0,"));
     expect("D shape guard: a new saved field without a SCHEMA bump fails", sh("npx", ["vitest", "run", "tests/locked/saves.test.ts"], dir), { status: "nonzero", text: /shape changed but SCHEMA did not/ });
-    expect("D shape guard: schema:accept refuses to paper over it", sh("npm", ["run", "schema:accept"], dir), { status: "nonzero" });
+    expect("D shape guard: schema:accept refuses to paper over it", sh("npm", ["run", "schema:accept"], dir), { status: "nonzero", text: /shape changed but SCHEMA did not/ });
     writeFileSync(statePath, original);
     // A list that stays empty while the test plays: nobody would see its records change
     const change = (file, a, b) => {
@@ -440,6 +446,13 @@ try {
     writeFileSync(join(dir, "src/ui/logo.webp"), "RIFF");
     expect("D assets: a picture inside src is refused", node(["tools/assets.mjs"], dir), { status: 1, text: /src\/ui\/logo\.webp/ });
     rmSync(join(dir, "src/ui/logo.webp"));
+    // Git may put Windows line endings into text on checkout: that is no change. A changed letter is
+    const atlas = join(dir, "public/assets/sprites/atlas.json"), lf = readFileSync(atlas, "utf8");
+    writeFileSync(atlas, lf.replaceAll("\n", "\r\n"));
+    expect("D assets: Windows line endings are no change", node(["tools/assets.mjs"], dir), { text: /0 error/ });
+    writeFileSync(atlas, lf + " ");
+    expect("D assets: a changed text file is", node(["tools/assets.mjs"], dir), { status: 1, text: /atlas\.json changed/ });
+    writeFileSync(atlas, lf);
     // The hook is there even when git init came after the install
     git(dir, "config", "--unset", "core.hooksPath");
     node(["tools/check.mjs"], dir);

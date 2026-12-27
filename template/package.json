@@ -16,10 +16,10 @@
     "test:e2e": "npm run build && playwright test",
     "check": "node tools/check.mjs",
     "check:full": "node tools/check.mjs --full",
-    "soak": "node tools/check.mjs --run SOAK=1 vitest run tests/locked/soak.test.ts",
-    "evidence": "npm run build && node tools/check.mjs --run EVIDENCE=1 playwright test tests/e2e/evidence.spec.ts",
+    "soak": "node tools/tool.mjs SOAK=1 vitest run tests/locked/soak.test.ts",
+    "evidence": "npm run build && node tools/tool.mjs EVIDENCE=1 playwright test tests/e2e/evidence.spec.ts",
     "assets": "node tools/assets.mjs",
-    "schema:accept": "node tools/check.mjs --run ACCEPT_SCHEMA=1 vitest run tests/locked/saves.test.ts",
+    "schema:accept": "node tools/tool.mjs ACCEPT_SCHEMA=1 vitest run tests/locked/saves.test.ts",
     "pr-gate": "node tools/pr-gate.mjs",
     "prepare": "node tools/check.mjs --hooks"
   },

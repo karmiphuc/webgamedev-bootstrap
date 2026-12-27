@@ -62,9 +62,9 @@ A sync that touches locked files needs the owner's label.
 - Keep the promises: bootstrap is idempotent; sync never touches game-owned files; locked rules
   stay enforced by tools. `node scripts/selftest.mjs` proves all of these (`--fast` skips the
   browser tests).
-- Games are made on Windows as well as on Linux. No `NAME=1 tool` in a script (`node tools/check.mjs --run NAME=1 tool`),
-  no start of `npm` or `node_modules/.bin/*` without a shell. CI has only Linux: run the self-test on a Windows PC, too,
-  when you change how programs are started.
+- Games are made on Windows, too. No `NAME=1 tool` in a script (`node tools/tool.mjs NAME=1 tool`), and
+  no start of `npm` or `node_modules/.bin/*` without a shell. CI has only Linux: run the self-test on a
+  Windows PC as well when you change how programs are started.
 - After changing pinned versions: `node scripts/relock.mjs`.
 - Adding a file: decide its class in the manifest first. Rules that matter to the owner belong in
   `template/docs/CHARTER.md` and must be enforced by a test or the PR gate, not only written down.

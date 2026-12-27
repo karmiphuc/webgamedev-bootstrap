@@ -9,6 +9,7 @@
     "vitest.config.ts",
     "playwright.config.ts",
     "tools/check.mjs",
+    "tools/tool.mjs",
     "tools/pr-gate.mjs",
     "tools/glob.mjs",
     ".githooks/**",
