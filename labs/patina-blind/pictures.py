@@ -1,7 +1,9 @@
 """Picture work of the blind test. Runs in Patina's own Python (it has numpy, scipy and Pillow).
   pack blue|rusty EXPORT_DIR OUT_DIR     Patina's PNG export -> the file names of the AnyMechs viewer
   flat SCANS_DIR OUT_DIR                 the scans' mean colours and nothing else: the control
-  trials RUN_DIR SEED                    shots -> numbered pairs in trials/, the answers in key.json"""
+  trials RUN_DIR SEED                    shots -> numbered pairs in trials/, the answers in key.json
+  sheet SHOTS_DIR FILE                   the eight pictures of a look on one sheet (duel.mjs)
+  pairs DUEL_DIR                         both objects side by side as pairs.json says (duel.mjs)"""
 import glob
 import json
 import os
@@ -36,6 +38,32 @@ def flat(scans, out):
         if "nor_gl" in name:
             mean = np.array([128, 128, 255])
         Image.new("RGB", (64, 64), tuple(int(v) for v in mean)).save(os.path.join(out, name + ".jpg"), quality=100, subsampling=0)
+
+
+def side_by_side(file, pictures):
+    sheet = Image.new("RGB", (1810, 900), "#15181b")
+    for i, im in enumerate(pictures):
+        im = im.resize((900, 900), Image.LANCZOS)
+        ImageDraw.Draw(im).text((14, 8), ("LEFT", "RIGHT")[i], fill="white", stroke_width=2, stroke_fill="black", font_size=26)
+        sheet.paste(im, (910 * i, 0))
+    sheet.save(file)
+
+
+def sheet(shots, out):
+    files = sorted(glob.glob(os.path.join(glob.escape(shots), "*.png")))
+    page = Image.new("RGB", (4 * 506 - 6, 2 * 506 - 6), "white")
+    for i, f in enumerate(files):
+        page.paste(Image.open(f).convert("RGB").resize((500, 500), Image.LANCZOS), (i % 4 * 506, i // 4 * 506))
+    page.save(out)
+
+
+def pairs(duel):
+    with open(os.path.join(duel, "pairs.json"), encoding="utf-8") as f:
+        key = json.load(f)
+    os.makedirs(os.path.join(duel, "trials"), exist_ok=True)
+    for k in key:
+        shot = lambda side: Image.open(os.path.join(duel, "shots", side, f"{k['shot']:02d}.png")).convert("RGB")
+        side_by_side(os.path.join(duel, "trials", f"{k['n']:02d}.png"), [shot(k["left"]), shot(k["right"])])
 
 
 def trials(run, seed):
@@ -75,16 +103,11 @@ def trials(run, seed):
     os.makedirs(os.path.join(run, "trials"))
     key = []
     for n, (kind, size, mech, view, box, sides) in enumerate(todo, 1):
-        sheet = Image.new("RGB", (1810, 900), "#15181b")
-        for i, maps in enumerate(sides):
-            im = Image.open(shot(mech, maps, view)).convert("RGB").crop(box).resize((900, 900), Image.LANCZOS)
-            ImageDraw.Draw(im).text((14, 8), "LEFT RIGHT".split()[i], fill="white", stroke_width=2, stroke_fill="black", font_size=26)
-            sheet.paste(im, (910 * i, 0))
-        sheet.save(os.path.join(run, "trials", f"{n:02d}.png"))
+        side_by_side(os.path.join(run, "trials", f"{n:02d}.png"), [Image.open(shot(mech, m, view)).convert("RGB").crop(box) for m in sides])
         key.append(dict(n=n, kind=kind, size=size, mech=mech, view=view, left=sides[0], right=sides[1]))
     with open(os.path.join(run, "key.json"), "w", encoding="utf-8") as f:
         json.dump(key, f, indent=1)
     print(len(key), "pairs")
 
 
-{"pack": pack, "flat": flat, "trials": trials}[sys.argv[1]](*sys.argv[2:])
+{"pack": pack, "flat": flat, "trials": trials, "sheet": sheet, "pairs": pairs}[sys.argv[1]](*sys.argv[2:])

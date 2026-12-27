@@ -15,8 +15,8 @@
   pre { white-space: pre-wrap; font: 15px/1.5 ui-monospace, monospace; max-width: 900px; margin: 20px auto; }
 </style>
 <main>
-  <p id="ask">Which metal looks better: more real, richer, better worn? The mech and the light are the same on both sides.</p>
-  <img id="pair" alt="Two pictures of the same place on a mech">
+  <p id="ask">&nbsp;</p>
+  <img id="pair" alt="Two pictures, left and right">
   <div class="row">
     <button data-v="L">Left (←)</button><button data-v="T">Cannot tell (↓)</button><button data-v="R">Right (→)</button>
   </div>
@@ -37,6 +37,7 @@
       return;
     }
     now = s.n;
+    $("#ask").textContent = s.ask;
     $("#pair").src = `trials/${String(s.n).padStart(2, "0")}.png`;
     await $("#pair").decode().catch(() => {});
     $("#at").textContent = `${s.done + 1} of ${s.of}`;
