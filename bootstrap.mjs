@@ -109,7 +109,8 @@ const git = (cwd, ...args) => {
   return r.status === 0 ? r.stdout.trim() : null;
 };
 const run = (cwd, cmd, args) => {
-  const r = spawnSync(cmd, args, { cwd, stdio: "inherit" });
+  // npm is a script on Windows, and Node starts a script only through a shell. Every argument here is a fixed word
+  const r = cmd === "npm" && process.platform === "win32" ? spawnSync([cmd, ...args].join(" "), { cwd, stdio: "inherit", shell: true }) : spawnSync(cmd, args, { cwd, stdio: "inherit" });
   if (r.status !== 0) die(`${cmd} ${args.join(" ")} failed in ${cwd}`);
 };
 const titleCase = (s) =>

@@ -83,6 +83,7 @@ These show the gates working on real defects, not hypothetical ones:
 3. **Canvas overflowed the stage** after the HUD was inserted. Spotted while reviewing the golden image; the smoke test was then tightened to fail on it (verified failing on the old code).
 4. **Phaser measured the stage before the HUD existed** (same class). Caught by the tightened smoke test; fixed by creating the renderer after the HUD.
 5. **The three.js camera cropped the field on portrait phones**, so taps missed. Caught by the phone e2e project; the camera now fits the playfield for any aspect ratio.
+6. **On Windows no game could be made at all**: `bootstrap.mjs` and `npm run check` started `npm` and `.bin` tools in a way only Linux knows, and the failed steps gave no reason. No test caught it, because every run was on Linux; found on 2026-12-27 by making a game on a Windows PC. The self-test now runs there, too, and a step that cannot start says why.
 
 ## When a check says "clean" and is wrong (Code-Sculpted Armies)
 
