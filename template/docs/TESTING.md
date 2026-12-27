@@ -10,7 +10,7 @@ captured evidence. Every layer answers a different question.
 | L1 Rules | Does each mechanic do what the player expects? | `tests/sim/*.test.ts` (game-owned) | `check` | ms |
 | L2 Determinism | Same seed + same inputs = same world? Save/resume = uninterrupted? | `tests/locked/determinism.test.ts` (LOCKED) | `check` | ms |
 | L3 Persistence | Old saves migrate; the save shape cannot change without a SCHEMA bump; broken storage never loses the game | `tests/locked/saves.test.ts` (LOCKED) + `tests/fixtures/` | `check` | ms |
-| L4 Soak | Long sessions stay bounded, finite and fast | `tests/locked/soak.test.ts` (LOCKED; budgets in `game.config.json`, length in `testkit.SOAK`) | `check:full` | ~2 s |
+| L4 Soak | Long sessions stay bounded, finite and fast | `tests/locked/soak.test.ts` (LOCKED; budgets in `game.config.json`, length in `testkit.SOAK`, at least 3 seeds and 12,000 ticks) | `check:full` | ~2 s |
 | L5 Browser | Does the BUILT game boot, take input, save, fit 3 viewports, work offline, under a sub-path? | `tests/e2e/*.spec.ts` | `check:full`, CI | ~30 s |
 | L6 Pixels | Is pixel art crisp and does a known frame render identically? | `tests/e2e/pixels.spec.ts` + golden PNG | `check:full`, CI | s |
 | L7 Evidence | Does it LOOK right? | `npm run evidence` + `docs/evidence/` review | on visual changes | human |

@@ -15,7 +15,8 @@ while read -r local_ref local_sha remote_ref remote_sha; do
       ;;
   esac
 done
-if [ -f package.json ] && [ -d node_modules ]; then
+if [ -f package.json ]; then
+  [ -d node_modules ] || { echo "pre-push: nothing is installed, so nothing can be checked. Run \`npm ci\` first." >&2; exit 1; }
   npm run --silent check || { echo "pre-push: \`npm run check\` failed; fix it before pushing." >&2; exit 1; }
 fi
 exit 0

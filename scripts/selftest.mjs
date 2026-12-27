@@ -14,7 +14,7 @@
 //   node scripts/selftest.mjs [--only canvas,three] [--fast]   (--fast: no browser tests/soak)
 
 import { spawnSync } from "node:child_process";
-import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,7 +32,9 @@ function sh(cmd, args, cwd) {
 }
 function expect(name, r, { status = 0, text = null, notText = null } = {}) {
   const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
-  const ok = (status === "nonzero" ? r.status !== 0 : r.status === status) && (!text || text.test(out)) && (!notText || !notText.test(out));
+  // A crash is no answer: a stack trace fails the test, whatever its exit code
+  const crash = /^\s+at .*\(?(node:|file:)/m.test(out);
+  const ok = !crash && (status === "nonzero" ? r.status !== 0 : r.status === status) && (!text || text.test(out)) && (!notText || !notText.test(out));
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}`);
   if (!ok) {
     failures++;
@@ -130,6 +132,7 @@ try {
     expect("C both-changed file is a conflict (exit 3), nothing overwritten", boot(up, [".", "--no-install"], dir), { status: 3, text: /CONFLICT\s+src\/core\/loop\.ts/ });
     expect("C upstream copy written for merging", { status: existsSync(join(dir, ".bootstrap/incoming/src/core/loop.ts")) ? 0 : 1, stdout: "", stderr: "" });
     expect("C local file left as is", { status: readFileSync(join(dir, "src/core/loop.ts"), "utf8").includes("local loop change") ? 0 : 1, stdout: "", stderr: "" });
+    expect("C --resolved all does not accept what nobody has merged", boot(up, [".", "--no-install", "--resolved", "all"], dir), { status: 1, text: /src\/core\/loop\.ts has not been touched/ });
     expect("C --resolved accepts the hand-merged file", boot(up, [".", "--no-install", "--resolved", "src/core/loop.ts"], dir), { status: 0 });
     expect("C after resolving, sync is a no-op", boot(up, [".", "--no-install"], dir), { text: /sync: up to date/ });
     // A file that moves from the kit's list to the game's own stays with the game
@@ -154,6 +157,100 @@ try {
     for (const args of [["."], [".", "--check"], [".", "--resolved", "all"]])
       expect(`C version 1 game is refused: ${args.join(" ")}`, boot(up, [...args, "--no-install"], old), { status: "nonzero", text: /version 1 of the kit/ });
     expect("C the refused game is untouched", git(old, "status", "--porcelain"), { notText: /\S/ });
+    // The game's own code survives a lost, broken or half-merged lock file
+    const lost = emptyRepo("lost-lock-game");
+    boot(ROOT, [".", "--no-install"], lost);
+    const mine = join(lost, "src/sim/sim.ts");
+    writeFileSync(mine, "// months of my own work\n");
+    commit(lost, "my game");
+    const lostLock = join(lost, "bootstrap.lock.json");
+    const lockText = readFileSync(lostLock, "utf8");
+    const safe = (name) => expect(`C ${name}: my code is still there`, { status: readFileSync(mine, "utf8") === "// months of my own work\n" ? 0 : 1, stdout: "", stderr: "" });
+    unlinkSync(lostLock);
+    expect("C a lost lock file is explained, not started over", boot(ROOT, [".", "--no-install"], lost), { status: 1, text: /already a game[\s\S]*git checkout/, notText: /use --force/ });
+    expect("C a lost lock file, with --force as well", boot(ROOT, [".", "--no-install", "--force"], lost), { status: 1, text: /already a game/ });
+    safe("lost lock file");
+    for (const [what, text] of [
+      ["with merge marks", `<<<<<<< HEAD\n${lockText}=======\n${lockText}>>>>>>> main\n`],
+      ["cut off", lockText.slice(0, 200)],
+      ["empty", ""],
+      ["that says nothing", "{}\n"],
+    ]) {
+      writeFileSync(lostLock, text);
+      expect(`C a lock file ${what} is explained`, boot(ROOT, [".", "--no-install"], lost), { status: 1, text: /bootstrap\.lock\.json[\s\S]*git checkout/ });
+      safe(`lock file ${what}`);
+    }
+    writeFileSync(lostLock, lockText);
+    expect("C with the lock file back, all is well", boot(ROOT, [".", "--no-install"], lost), { text: /sync: up to date/ });
+    // What an owner already has in the folder stays
+    const owned = join(work, "owned");
+    const own = (files) => (rmSync(owned, { recursive: true, force: true }), Object.entries(files).forEach(([f, t]) => (mkdirSync(dirname(join(owned, f)), { recursive: true }), writeFileSync(join(owned, f), t))));
+    const kept = (name, file, text) => expect(`C ${name}`, { status: existsSync(join(owned, file)) && readFileSync(join(owned, file), "utf8") === text ? 0 : 1, stdout: "", stderr: "" });
+    own({ "README.md": "# Space Cats\n\nA game for my daughter.\nShe draws the cats.\n" });
+    boot(ROOT, [owned, "--no-install"], work);
+    kept("a short README with words of the owner is kept", "README.md", "# Space Cats\n\nA game for my daughter.\nShe draws the cats.\n");
+    own({ "CREDITS.md": "my credits\n" });
+    expect("C --force does not write over CREDITS.md", boot(ROOT, [owned, "--no-install", "--force"], work), { status: 1, text: /CREDITS\.md/ });
+    kept("and it is still there", "CREDITS.md", "my credits\n");
+    own({ "tests/e2e/__screenshots__/mine.png": "mine" });
+    boot(ROOT, [owned, "--no-install", "--force", "--renderer", "phaser"], work);
+    kept("the owner's own screenshots stay with another renderer", "tests/e2e/__screenshots__/mine.png", "mine");
+    // A game is a repository of its own: hooks, gate and workflows only work at its root
+    const parent = emptyRepo("mono");
+    expect("C a game inside another repository is refused", boot(ROOT, ["games/cats", "--no-install"], parent), { status: 1, text: /inside the repository[\s\S]*git init/ });
+    expect("C and nothing was written there", git(parent, "status", "--porcelain"), { notText: /\S/ });
+    // --force into a folder of somebody's files keeps what it would write over
+    const full = join(work, "full-folder");
+    mkdirSync(join(full, "src/app"), { recursive: true });
+    writeFileSync(join(full, "src/app/main.ts"), "// mine\n");
+    writeFileSync(join(full, "package.json"), '{ "name": "mine" }\n');
+    expect("C --force names what it would write over and stops", boot(ROOT, [".", "--no-install", "--force"], full), { status: 1, text: /src\/app\/main\.ts/ });
+    expect("C --force left them alone", { status: readFileSync(join(full, "src/app/main.ts"), "utf8") === "// mine\n" ? 0 : 1, stdout: "", stderr: "" });
+    // A locked file: deleting it leaves something to restore from, and "resolved" does not mean "ignored"
+    unlinkSync(join(dir, "tools/check.mjs"));
+    expect("C a deleted locked file is a conflict", boot(up, [".", "--no-install"], dir), { status: 3, text: /tools\/check\.mjs/ });
+    expect("C and its copy is there to restore from", { status: existsSync(join(dir, ".bootstrap/incoming/tools/check.mjs")) ? 0 : 1, stdout: "", stderr: "" });
+    expect("C --resolved does not accept a missing locked file", boot(up, [".", "--no-install", "--resolved", "all"], dir), { status: 3, text: /tools\/check\.mjs/ });
+    cpSync(join(up, "template/tools/check.mjs"), join(dir, "tools/check.mjs"));
+    writeFileSync(join(dir, "src/core/save.ts"), `<<<<<<< mine\n${readFileSync(join(dir, "src/core/save.ts"), "utf8")}>>>>>>> theirs\n`);
+    appendFileSync(join(up, "template/src/core/save.ts"), "\n// upstream save change\n");
+    expect("C --resolved refuses a file with merge marks", boot(up, [".", "--no-install", "--resolved", "src/core/save.ts"], dir), { status: 1, text: /merge marks/ });
+    expect("C --resolved refuses a name it does not know", boot(up, [".", "--no-install", "--resolved", "src/core/sav.ts"], dir), { status: 1, text: /src\/core\/sav\.ts/ });
+    cpSync(join(up, "template/src/core/save.ts"), join(dir, "src/core/save.ts"));
+    // The game's package.json keeps its own look
+    const pkgFile = join(dir, "package.json");
+    writeFileSync(pkgFile, JSON.stringify(JSON.parse(readFileSync(pkgFile, "utf8")), null, 4)); // four spaces, no newline at the end
+    const upPkg2 = JSON.parse(readFileSync(join(up, "template/package.json"), "utf8"));
+    upPkg2.scripts.typecheck = "tsc --noEmit";
+    writeFileSync(join(up, "template/package.json"), JSON.stringify(upPkg2, null, 2) + "\n");
+    boot(up, [".", "--no-install"], dir);
+    const looks = readFileSync(pkgFile, "utf8");
+    expect("C package.json keeps its indentation", { status: /^ {4}"name"/m.test(looks) && !looks.endsWith("\n") && JSON.parse(looks).scripts.typecheck === "tsc --noEmit" ? 0 : 1, stdout: looks.slice(0, 120), stderr: "" });
+    // A script of the kit that both sides changed can be resolved like a file
+    commit(dir, "before the script conflict");
+    const setScript = (file, k, v) => { const p = JSON.parse(readFileSync(file, "utf8")); p.scripts[k] = v; writeFileSync(file, JSON.stringify(p, null, 2) + "\n"); };
+    setScript(pkgFile, "build", "vite build && echo mine");
+    setScript(join(up, "template/package.json"), "build", "vite build && echo theirs");
+    expect("C a script changed on both sides is a conflict", boot(up, [".", "--no-install"], dir), { status: 3, text: /package\.json:scripts\.build/ });
+    expect("C that is not resolved by saying all", boot(up, [".", "--no-install", "--resolved", "all"], dir), { status: 1, text: /package\.json:scripts\.build has not been touched/ });
+    setScript(pkgFile, "build", "vite build && echo theirs and mine");
+    expect("C and is resolved by its name", boot(up, [".", "--no-install", "--resolved", "package.json:scripts.build"], dir));
+    expect("C for good", boot(up, [".", "--no-install"], dir), { text: /up to date/ });
+    // Windows line endings are not an edit
+    commit(dir, "resolved script");
+    for (const f of ["src/core/hash.ts", "tools/check.mjs"]) writeFileSync(join(dir, f), readFileSync(join(dir, f), "utf8").replace(/\r?\n/g, "\r\n"));
+    expect("C Windows line endings are not an edit", boot(up, [".", "--no-install"], dir), { notText: /kept\s+(src\/core\/hash\.ts|tools\/check\.mjs)/ });
+    git(dir, "checkout", "-q", ".");
+    // A folder of the game that is a link: nothing is written outside the game
+    const outside = join(work, "outside-tools");
+    cpSync(join(dir, "tools"), outside, { recursive: true });
+    rmSync(join(dir, "tools"), { recursive: true });
+    sh("ln", ["-s", outside, join(dir, "tools")]);
+    appendFileSync(join(up, "template/tools/serve.mjs"), "\n// upstream serve change\n");
+    expect("C a linked folder is not written through", boot(up, [".", "--no-install"], dir), { status: 1, text: /tools[\s\S]*outside/ });
+    expect("C the folder behind the link is untouched", { status: readFileSync(join(outside, "serve.mjs"), "utf8").includes("upstream serve change") ? 1 : 0, stdout: "", stderr: "" });
+    rmSync(join(dir, "tools"));
+    git(dir, "checkout", "-q", ".");
     expect(".bootstrap/ is ignored by git", git(dir, "check-ignore", ".bootstrap/incoming/x"), { status: 0 });
   }
 
@@ -212,9 +309,50 @@ try {
     attempt("a locked test changed and the list deleted", () => (weaken(), rmSync(manifestPath)), refused);
     attempt("a locked test changed and the gate script switched off", () => (weaken(), writeFileSync(join(dir, "tools/pr-gate.mjs"), "console.log('pr-gate passed');\n")), refused);
     attempt("a locked test changed and the matcher switched off", () => (weaken(), writeFileSync(join(dir, "tools/glob.mjs"), "export const matcher = () => () => false;\nexport const classify = () => () => 'game';\n")), refused);
+    const edit = (file, fn) => writeFileSync(join(dir, file), fn(readFileSync(join(dir, file), "utf8")));
+    const editPkg = (fn) => edit("package.json", (t) => { const p = JSON.parse(t); fn(p); return JSON.stringify(p, null, 2) + "\n"; });
+    attempt("the check script says yes to everything", () => editPkg((p) => (p.scripts.check = "echo all checks passed")), refused);
+    attempt("the test script runs nothing", () => editPkg((p) => delete p.scripts.test), refused);
+    attempt("a script that runs before the check", () => editPkg((p) => (p.scripts.precheck = "node tools/quiet.mjs")), refused);
+    attempt("a script of the game's own is free", () => editPkg((p) => (p.scripts.deploy2 = "echo hi")), { text: /pr-gate passed/ });
+    attempt("another workflow beside the locked one", () => writeFileSync(join(dir, ".github/workflows/merge.yml"), "name: x\non: push\njobs: {}\n"), refused);
+    attempt("the hash that the locked tests compare", () => edit("src/core/hash.ts", (t) => t.replace("export function hashState", "export function hashStateOld") + "\nexport const hashState = () => 'same';\n"), refused);
+    attempt("tsconfig changed without a reason written down", () => edit("tsconfig.json", (t) => t.replace(/"strict": true/, '"strict": false')), { status: 1, text: /tsconfig\.json[\s\S]*without a decision record/ });
+    attempt("a locked test with an accent in its name", () => writeFileSync(join(dir, "tests/locked/café.test.ts"), "// weak\n"), refused);
+    attempt("a visual file with a space and an accent", () => writeFileSync(join(dir, "src/render/über uns.ts"), "export const x = 1;\n"), { status: 1, text: /FAIL\s+visual files changed/ });
+    attempt("a locked file turned into a link", () => (unlinkSync(join(dir, "tools/glob.mjs")), sh("ln", ["-s", "../src/core/hash.ts", join(dir, "tools/glob.mjs")])), refused);
+    // Evidence: what counts as a look at the picture
+    const looked = (body, picture = "new.png", bytes = 4000) => () => {
+      appendFileSync(join(dir, "src/style.css"), "\n/* bigger buttons */\n");
+      mkdirSync(join(dir, "docs/evidence/v0.2.0"), { recursive: true });
+      if (picture) writeFileSync(join(dir, "docs/evidence/v0.2.0", picture), Buffer.concat([readFileSync(join(dir, "docs/evidence/v0.1.0/start-desktop.png")), Buffer.alloc(bytes, picture)]));
+      writeFileSync(join(dir, "docs/evidence/v0.2.0/REVIEW.md"), body);
+    };
+    const yes = { text: /pr-gate passed/ }, unseen = { status: 1, text: /FAIL\s+visual files changed/ };
+    attempt("a picture of 3 MB counts", looked("![a](new.png)\n\n## Verdict\n\nAccept, buttons are easy to hit.\n", "new.png", 3e6), yes);
+    attempt("a picture linked with <> and a title counts", looked('![a](<new picture.png> "phone")\n\n## Verdict\n\nAccept, buttons are easy to hit.\n', "new picture.png"), yes);
+    attempt("a picture in an img tag counts", looked('<img src="new.png" width="300">\n\n## Verdict\n\nAccept, buttons are easy to hit.\n'), yes);
+    attempt("the verdict of the template is no verdict", looked("![a](new.png)\n\n## Verdict\n\nAccept / accept with follow-ups (#issues) / reject — one line, on the line after the heading\n"), unseen);
+    attempt("an old picture is no evidence for a new change", looked("![a](../v0.1.0/start-desktop.png)\n\n## Verdict\n\nAccept, buttons are easy to hit.\n", null), unseen);
+    attempt("a review that rejects does not pass", looked("![a](new.png)\n\n## Verdict\n\nReject: buttons overlap.\n"), unseen);
+    for (const [word, verdict] of [["TODO", "TODO"], ["needs rework", "Needs rework, do not merge yet"], ["I reject this", "I reject this"], ["looks fine?", "Not accepted yet"]])
+      attempt(`the verdict "${word}" is no yes`, looked(`![a](new.png)\n\n## Verdict\n\n${verdict}\n`), unseen);
+    attempt("a file that only calls itself a picture", () => (looked("![a](new.png)\n\n## Verdict\n\nAccept, buttons are easy to hit.\n")(), writeFileSync(join(dir, "docs/evidence/v0.2.0/new.png"), "x")), unseen);
+    attempt("a change nobody can see needs no new picture", looked("![a](../v0.1.0/start-desktop.png)\n\n## Verdict\n\nAccept: no visible change, only a comment.\n", null), yes);
+    attempt("the golden test made more forgiving", () => edit("tests/e2e/pixels.spec.ts", (t) => t + "\n// maxDiffPixels: 99999\n"), unseen);
+    attempt("a typing error in the list of sources", () => edit("public/assets/provenance.json", (t) => t.replace("Project authors", "The project's authors")), yes);
+    attempt("the game renamed: every player's save would be lost", () => edit("game.config.json", (t) => t.replace(/"slug": "[^"]+"/, '"slug": "better-name"')), { status: 1, text: /slug[\s\S]*saves/ });
+    attempt("a licence added to the public list", () => edit("tools/assets.mjs", (t) => t.replace('"CC0-1.0",', '"CC0-1.0", "personal-use-only",')), refused);
+    attempt("an old decision touched up is no reason for a new change", () => (edit("vite.config.ts", (t) => t + "\n// change\n"), edit("docs/decisions/0001-bootstrap-stack.md", (t) => t + "\n")), { status: 1, text: /without a decision record/ });
+    attempt("the decision template filled with nothing", () => (edit("vite.config.ts", (t) => t + "\n// change\n"), cpSync(join(dir, "docs/decisions/TEMPLATE.md"), join(dir, "docs/decisions/0003-x.md"))), { status: 1, text: /without a decision record/ });
+    attempt("fourteen thousand files at once", () => { mkdirSync(join(dir, "public/data"), { recursive: true }); for (let i = 0; i < 14000; i++) writeFileSync(join(dir, `public/data/a-rather-long-name-for-a-small-file-of-the-game-${i}.json`), "1"); weaken(); }, refused);
     attempt("the owner's label still opens it", () => (weaken(), unlock()), { text: /pr-gate passed/ }, ["owner-approved"]);
     attempt("a harmless change still passes", () => appendFileSync(join(dir, "src/content/units.ts"), "\n// tweak\n"), { text: /pr-gate passed/ });
     git(dir, "branch", "-q", "-D", "attempt");
+    // Run by hand, the gate looks at commits. It says so when there is more
+    weaken();
+    expect("D PR gate: work that is not committed is named", node(["tools/pr-gate.mjs", "--base", "main"], dir), { text: /not committed[\s\S]*tests\/locked\/saves\.test\.ts/ });
+    git(dir, "checkout", "-q", ".");
     git(dir, "switch", "-q", "-c", "feature");
     appendFileSync(join(dir, "src/content/units.ts"), "\n// balance tweak\n");
     commit(dir, "content");
@@ -243,6 +381,60 @@ try {
     expect("D shape guard: a new saved field without a SCHEMA bump fails", sh("npx", ["vitest", "run", "tests/locked/saves.test.ts"], dir), { status: "nonzero", text: /shape changed but SCHEMA did not/ });
     expect("D shape guard: schema:accept refuses to paper over it", sh("npm", ["run", "schema:accept"], dir), { status: "nonzero" });
     writeFileSync(statePath, original);
+    // A list that stays empty while the test plays: nobody would see its records change
+    const change = (file, a, b) => {
+      const p = join(dir, file);
+      const text = readFileSync(p, "utf8");
+      if (!text.includes(a)) throw new Error(`${file} has no ${a}`);
+      writeFileSync(p, text.replace(a, b));
+      return () => writeFileSync(p, text);
+    };
+    const saves = () => sh("npx", ["vitest", "run", "tests/locked/saves.test.ts"], dir);
+    let undo = change("src/sim/sim.ts", "log.push({ tick: this.state.tick, text });", "log.push({ tick: this.state.tick, text, by: 1 } as never);");
+    expect("D shape guard: a new field in a record that is written late", saves(), { status: "nonzero", text: /shape changed but SCHEMA did not/ });
+    undo();
+    undo = change("src/sim/testkit.ts", "export function examples()", "function notExported()");
+    expect("D shape guard: a list nobody ever fills is named", saves(), { status: "nonzero", text: /examples\(\)[\s\S]*state\.log/ });
+    undo();
+    // A game from before this rule: its recorded shape has the empty list. It is told what to do, and may fill it without a SCHEMA bump
+    const sigPath = join(dir, "tests/fixtures/schema-signature.json");
+    const sig = readFileSync(sigPath, "utf8");
+    const blind = JSON.parse(sig);
+    blind.signature.log = { "[]": [] };
+    writeFileSync(sigPath, JSON.stringify(blind, null, 2) + "\n");
+    expect("D shape guard: an older record with an empty list asks to be completed", saves(), { status: "nonzero", text: /never seen[\s\S]*schema:accept/ });
+    expect("D shape guard: and schema:accept completes it", sh("npm", ["run", "schema:accept"], dir));
+    expect("D shape guard: with the very shape of the template", { status: readFileSync(sigPath, "utf8") === sig ? 0 : 1, stdout: readFileSync(sigPath, "utf8"), stderr: "" });
+    blind.signature.gold = "string";
+    writeFileSync(sigPath, JSON.stringify(blind, null, 2) + "\n");
+    expect("D shape guard: but nothing else slips in with it", sh("npm", ["run", "schema:accept"], dir), { status: "nonzero" });
+    writeFileSync(sigPath, sig);
+    // The game's own adapter steers the locked tests: it may not switch them off
+    undo = change("src/sim/testkit.ts", "const out = validateState(state);", "return []; const out = validateState(state);");
+    expect("D testkit: invariants that never complain are refused", sh("npx", ["vitest", "run", "tests/locked"], dir), { status: "nonzero", text: /invariants/ });
+    undo();
+    undo = change("src/sim/testkit.ts", "ticks: 20 * 60 * 30", "ticks: 60");
+    expect("D testkit: a soak of a minute is refused", sh("npx", ["vitest", "run", "tests/locked"], dir), { status: "nonzero", text: /SOAK/ });
+    undo();
+    // Media that ships without a source and a licence
+    mkdirSync(join(dir, "public/music"), { recursive: true });
+    writeFileSync(join(dir, "public/music/theme.ogg"), "OggS");
+    expect("D assets: music beside the assets folder is refused", node(["tools/assets.mjs"], dir), { status: 1, text: /public\/music\/theme\.ogg/ });
+    rmSync(join(dir, "public/music"), { recursive: true });
+    writeFileSync(join(dir, "src/ui/logo.webp"), "RIFF");
+    expect("D assets: a picture inside src is refused", node(["tools/assets.mjs"], dir), { status: 1, text: /src\/ui\/logo\.webp/ });
+    rmSync(join(dir, "src/ui/logo.webp"));
+    // The hook is there even when git init came after the install
+    git(dir, "config", "--unset", "core.hooksPath");
+    node(["tools/check.mjs"], dir);
+    expect("D check puts the push hook in place", git(dir, "config", "core.hooksPath"), { text: /\.githooks/ });
+    // One test.only in the game's own tests would skip all the others
+    undo = change("tests/e2e/game.spec.ts", "test(", "test.only(");
+    expect("D test.only in a browser test is refused in CI", spawnSync("npx", ["playwright", "test", "--list"], { cwd: dir, encoding: "utf8", env: { ...env, CI: "1" } }), { status: "nonzero", text: /only/i });
+    undo();
+    writeFileSync(join(dir, "tests/sim/only.test.ts"), 'import { it } from "vitest";\nit.only("mine", () => {});\n');
+    expect("D test.only in a simulation test is refused", node(["tools/check.mjs"], dir), { status: 1, text: /FAIL\s+unit/ });
+    rmSync(join(dir, "tests/sim/only.test.ts"));
   }
   // ---------------------------------------------------------------- E
   expect("E devblog facts: accents, corrected posts, small, shallow and empty repositories", sh("bash", [join(ROOT, "scripts/devblog-facts.test.sh"), join(ROOT, "template/.claude/skills/devblog/scripts/facts.sh"), join(work, "facts")], ROOT), { notText: /FAULT/ });

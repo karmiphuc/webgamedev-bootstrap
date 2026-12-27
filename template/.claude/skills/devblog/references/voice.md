@@ -15,7 +15,7 @@ Karmi writes English as a second language and likes it plain.
 
 A note about selling chocolate says a story needs three things: **where it comes from, how it went, and what it teaches.** Keep that order.
 
-"Short version" before the long one is an old habit from Karmi's weekly reflection note.
+"Short version" before the long one is an old habit from Karmi's weekly reflection note. A habit, not a rule: not in every post.
 
 ## Vietnamese
 
@@ -24,7 +24,7 @@ A word or two is welcome where it comes naturally, with the meaning beside it. N
 ## Avoid
 
 - Marketing: "excited to announce", "game-changer", "seamless", "journey", "deep dive"
-- Essay tricks: a row of rhetorical questions, "it's not X, it's Y" more than once, three adjectives in a row, a punchline after every paragraph
+- Essay tricks: a row of rhetorical questions, "it's not X, it's Y" more than once, three adjectives in a row, a punchline after every paragraph, a second comparison on top of the first
 - Unexplained jargon and file names in the story. They belong in a link.
 - Feelings nobody named. See "Ask for the personal part" in SKILL.md.
 - What earlier posts used up, `example.md` included: its egg, soda bottle, raisins, title pattern and "where I come from".

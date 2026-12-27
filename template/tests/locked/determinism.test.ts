@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { hashState, stableStringify } from "../../src/core/hash";
 import { decodeSave, encodeSave } from "../../src/core/save";
-import { SAVE_CODEC, advance, createGame, invariants, play } from "../../src/sim/testkit";
+import { SAVE_CODEC, SOAK, advance, createGame, invariants, play } from "../../src/sim/testkit";
 
 const TICKS = 1200;
 
@@ -19,6 +19,19 @@ describe("locked: determinism", () => {
     advance(c, TICKS);
     advance(d, TICKS);
     expect(hashState(c)).toBe(hashState(d));
+  });
+
+  // The game writes its own adapter. These two keep it from switching the locked tests off
+  it("invariants notice a broken state", () => {
+    const s = createGame(5);
+    expect(invariants(s)).toEqual([]);
+    (s as { tick: number }).tick = Number.NaN;
+    expect(invariants(s), "invariants() must complain about a tick that is no number").not.toEqual([]);
+  });
+
+  it("SOAK is long enough to mean something", () => {
+    expect(new Set(SOAK.seeds).size, "SOAK.seeds: at least three different ones").toBeGreaterThanOrEqual(3);
+    expect(SOAK.ticks, "SOAK.ticks: at least 12,000 (ten minutes at 20 Hz)").toBeGreaterThanOrEqual(12_000);
   });
 
   it("different seeds produce different worlds", () => {

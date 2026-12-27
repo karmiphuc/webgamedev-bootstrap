@@ -21,8 +21,9 @@ node ../webgamedev-bootstrap/bootstrap.mjs . --reference "Dota 2 x MLBB" --rende
 
 `bootstrap.mjs` is **idempotent**:
 - **First run** creates the game in place.
-- **Later runs** sync improvements from the bootstrap into files the game hasn't edited. They never touch game-owned files and report conflicts instead of overwriting.
+- **Later runs** sync improvements from the bootstrap into files the game hasn't edited. They never touch game-owned files (apart from the kit's own scripts in `package.json` and one line in `.gitignore`) and report conflicts instead of overwriting.
 - **Running it twice** changes nothing.
+- **It never writes over your own files.** A lost or broken `bootstrap.lock.json` stops it, with the way to get the file back; `--force` allows other files in the folder, not over them.
 
 Options: `--renderer canvas|phaser|three`, `--policy public-permissive|public-sharealike|private-personal`,
 `--name`, `--slug`, `--check` (dry run), `--resolved <path|all>`, `--no-install`, `--force`, `--list`.
@@ -50,7 +51,7 @@ Every game carries `docs/CHARTER.md` with three tiers:
 | Rendering | `canvas` integer-scale pixel renderer (default) or `phaser` / `three` presets behind one contract | pick per game, swap later |
 | Assets | `provenance.json` register, licence policy, pinned SHA-256, hard-alpha / grid / palette checks, contact sheets, generated CREDITS | coherent look, no licence surprises |
 | Visual guidance | ART_DIRECTION with measured-reference table, style gate, animation rules, review checklist; `npm run evidence` captures | the look is reviewed, not hoped for |
-| Tests | 26 locked + game tests in Node, soak with budgets, ~24 browser tests on desktop/tablet/phone against `dist/` (offline, sub-path, Node-vs-browser state hash, pixel golden) | lean, deterministic, catches real defects |
+| Tests | locked + game tests in Node, soak with budgets, browser tests on desktop/tablet/phone against `dist/` (offline, sub-path, Node-vs-browser state hash, pixel golden) | lean, deterministic, catches real defects |
 | Agents | CHARTER (locked / defaults / open), AGENTS.md session routine + definition of done + traps, GAME_NOTES, CLAUDE.md, 6 skills | a fresh agent knows the rules in one read |
 | Locks | `tests/locked/*` via a small `src/sim/testkit.ts` adapter, save-shape guard, `tests/e2e/locked.spec.ts`, pre-push hook, `tools/pr-gate.mjs`, `bootstrap.manifest.json` | breaking a rule that matters takes the owner's label |
 | Delivery | GitHub Actions: gate → soak → browser tests → Pages deploy (blocked for `private-personal`) → live commit verification; offline service worker | test what ships; play offline |
