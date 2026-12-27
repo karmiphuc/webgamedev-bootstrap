@@ -131,6 +131,28 @@ try {
     expect("C local file left as is", { status: readFileSync(join(dir, "src/core/loop.ts"), "utf8").includes("local loop change") ? 0 : 1, stdout: "", stderr: "" });
     expect("C --resolved accepts the hand-merged file", boot(up, [".", "--no-install", "--resolved", "src/core/loop.ts"], dir), { status: 0 });
     expect("C after resolving, sync is a no-op", boot(up, [".", "--no-install"], dir), { text: /sync: up to date/ });
+    // A file that moves from the kit's list to the game's own stays with the game
+    commit(dir, "resolved");
+    const manifestPath = join(up, "template/bootstrap.manifest.json");
+    const moved = JSON.parse(readFileSync(manifestPath, "utf8"));
+    moved.kernel = moved.kernel.filter((g) => g !== ".nvmrc");
+    writeFileSync(manifestPath, JSON.stringify(moved, null, 2) + "\n");
+    expect("C a file handed over to the game is not deleted", boot(up, [".", "--no-install"], dir), { text: /skipped\s+\.nvmrc/, notText: /removed\s+\.nvmrc/ });
+    expect("C the handed-over file is still there", { status: existsSync(join(dir, ".nvmrc")) ? 0 : 1, stdout: "", stderr: "" });
+    rmSync(join(up, "template/src/core/new-helper.ts"));
+    expect("C a kernel file the kit dropped is still removed", boot(up, [".", "--no-install"], dir), { text: /removed\s+src\/core\/new-helper\.ts/ });
+
+    // A game made with version 1 (create.mjs wrote bootstrapCommit) is refused before anything is written
+    const old = emptyRepo("version-1-game");
+    boot(ROOT, [".", "--no-install"], old);
+    const oldLock = join(old, "bootstrap.lock.json");
+    writeFileSync(oldLock, JSON.stringify({ ...JSON.parse(readFileSync(oldLock, "utf8")), bootstrapCommit: "17f67c8" }, null, 2) + "\n");
+    rmSync(join(old, "tools/check.mjs")); // something a sync would report
+    appendFileSync(join(up, "template/src/core/hash.ts"), "\n// one more kernel fix\n"); // something it would write
+    commit(old, "as version 1 left it");
+    for (const args of [["."], [".", "--check"], [".", "--resolved", "all"]])
+      expect(`C version 1 game is refused: ${args.join(" ")}`, boot(up, [...args, "--no-install"], old), { status: "nonzero", text: /version 1 of the kit/ });
+    expect("C the refused game is untouched", git(old, "status", "--porcelain"), { notText: /\S/ });
     expect(".bootstrap/ is ignored by git", git(dir, "check-ignore", ".bootstrap/incoming/x"), { status: 0 });
   }
 

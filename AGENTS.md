@@ -42,6 +42,9 @@ node ../webgamedev-bootstrap/bootstrap.mjs . --check   # what would change
 node ../webgamedev-bootstrap/bootstrap.mjs .           # apply; exit 3 = conflicts to merge by hand
 ```
 
+A game made with version 1 of the kit (its `bootstrap.lock.json` has `bootstrapCommit`) is refused, with
+the way to move it over by hand.
+
 Merge each conflict against `.bootstrap/incoming/<path>`, then
 `node ../webgamedev-bootstrap/bootstrap.mjs . --resolved <path>`. Run `npm run check`, then open a PR.
 A sync that touches locked files needs the owner's label.
