@@ -28,14 +28,16 @@ node tools/proof/run.mjs --base HEAD --full                              # with 
 node tools/proof/plant.mjs
 ```
 
-It copies the engine and a `game.mjs` that knows the bootstrap's games: seed, `play()` of `src/sim/testkit.ts` and `window.__game`. It fits a new game as it is. As yours grows, `play()` has to use the new mechanics, `scenes` has to show them, and the planted faults have to sit in lines that still exist (`plant.mjs` says GONE if not). Then go on with step 5 below.
+It copies the engine and a `game.mjs` that knows the bootstrap's games: seed, `play()` of `src/sim/testkit.ts` and `window.__game`. It fits a fresh game of the kit. Every new unit, panel and effect of yours needs a place in it, or the check says `ok` without having seen it: `play()` has to use the new mechanics, a scene has to show them (give it a `check`), and the planted faults have to sit in lines that still exist (`plant.mjs` says GONE if not). Then go on with step 5 below.
+
+In a game of the kit the note of step 9 goes into its `README.md` or a file of its own in `docs/`. `AGENTS.md`, `CLAUDE.md` and `docs/TESTING.md` come from the kit; one changed line there and they no longer get its updates.
 
 It does not replace `npm run check:full` or the evidence review. Those say whether the game is right; this says what your change did to it. The kit's golden picture exists for the canvas renderer only, so for `three` and `phaser` nothing else compares pictures.
 
 ## Set it up in any other game
 
 1. **Look first.** Has the project a tool of this kind already? Repair that one. Then find four things: the game's step function (such as `game.tick(time)`), its seed (such as `?seed=`), the variable the page keeps the game in, and rules that run without a browser. If there is no seed or step function, add the smallest one that players never notice, and say so.
-2. **Copy** `proof/` to `tools/proof/` and `examples/sample/tools/proof/game.mjs` beside it. For a game made with webgamedev-bootstrap one command does this and the next step: see below. Put `.cache/` into `.gitignore` and commit both.
+2. **Copy** `proof/` to `tools/proof/` and `examples/sample/tools/proof/game.mjs` beside it. For a game made with webgamedev-bootstrap one command does this and the next step: see above. Put `.cache/` into `.gitignore` and commit both.
 3. **Rules first** (`rules` in `game.mjs`): cheapest, no browser, exact to the last bit. Let the battles contain everything the rules know: every side, weather and unit kind. Ten battles without infantry said "the same" while the infantry rules were broken. Name data folders in `entries` too. Leave `rules` or `tests` out if the game has none. Run `node tools/proof/run.mjs --base HEAD --full --only rules`.
 4. **Then pictures** (`eye`), one scene at first. `page` defines three functions in the page: `settle(scene)` lays a scene out from fixed dice, `frame()` draws one picture at a fixed time, `run(seconds)` plays on without drawing. After `settle` the page's timers obey the made-up clock as well. `move` turns the camera, or changes anything else one can see; the engine uses it to see that the field is really drawn anew.
 5. **Open the first pictures yourself.** Does each show what its name says, with the field and the numbers from the same moment?
@@ -73,6 +75,7 @@ It does not replace `npm run check:full` or the evidence review. Those say wheth
 - A check that broke off has measured only a part. It must say FAIL, never ok, also when the old version broke off too.
 - Old and new share the installed packages, the build settings and `shared` folders. Such a change is named, not compared.
 - A variable set through `Object.defineProperty` does not stop the loop. The engine says so; name another in `global`.
+- After you renew an engine, compare the game with itself again before you trust a difference.
 - One Chrome at a time on the graphics card for the whole computer: `gate.mjs` is a fair line in the temporary folder that all projects share. Don't go around it, and don't rename its lock. The wait can be many minutes if others have long runs, so start pictures in the background.
 - A game that takes the mouse (`requestPointerLock`) traps the desktop's own cursor on Windows, even in headless Chrome. The engine uses a made-up lock (`proof/nolock.mjs`). A project's other scripts that start Chrome need it too: `await context.addInitScript(nolock)` before `page.goto`. It never refuses, and Esc does not free it: try those two by hand.
 - A vision model alone is a poor judge of small changes. Let dots find them.

@@ -15,8 +15,8 @@ function follow(root, testDir) {
     known.set(file, out)
     if (!CODE.test(file)) return out
     for (const [, name] of readFileSync(file, 'utf8').matchAll(/['"`]([\w@./-]*\w)\/?(?=['"`$?])/g))
-      for (const from of name.startsWith('.') ? [dirname(file), root] : [root]) for (const end of TRY) {
-        const to = resolve(from, name + end), path = at(to)
+      for (const from of name.startsWith('.') ? [dirname(file), root] : [root]) for (const n of [...TRY.map(end => name + end), name.replace(/\.js$/, '.ts'), name.replace(/\.jsx?$/, '.tsx')]) {
+        const to = resolve(from, n), path = at(to)
         if (!path || path.startsWith('..') || /(^|\/)node_modules\//.test(path) || !existsSync(to)) continue
         // In the game a word like 'units' is just a word, not the folder
         if (statSync(to).isDirectory() && !at(file).startsWith(testDir + '/')) continue

@@ -104,6 +104,7 @@ const checks = {
   },
   async eye() {
     if (!mine.length && !o.scenes && !o.full) return say('ok', 'eye', 'nothing of the game has changed')
+    if (!shown.length) return say('UNSURE', 'eye', 'no scene was chosen for this change, so nothing was looked at (--full or --scenes)')
     const { photograph } = await import('./eye.mjs'), from = Date.now(), dirs = ['old', 'new'].map(n => join(out, n)), sheet = join(out, 'sheet.jpg')
     for (const d of dirs) if (existsSync(d)) for (const f of readdirSync(d)) if (/\.(png|again)$/.test(f)) unlinkSync(join(d, f))
     rmSync(sheet, { force: true })
@@ -112,7 +113,7 @@ const checks = {
     // What the old version complained of as well isn't your fault, but as often as before and no more. Addresses differ from run to run
     const plain = e => e.replace(/https?:\/\/[^\s/]+/g, '').replace(/\?[^\s:)]*/g, '').replace(/:\d+/g, '').slice(0, 160), left = a.errors.map(plain)
     const fresh = b.errors.filter(e => { const i = left.indexOf(plain(e)); if (i < 0) return true; left.splice(i, 1) })
-    if (none.length || fresh.length) say('FAIL', 'eye', (none.length ? `no picture of ${none.slice(0, 6).join(', ')}${none.length > 6 ? ` and ${none.length - 6} more` : ''}. ` : '') + (fresh.at(-1) ?? b.errors.at(-1) ?? '').split('\n').slice(0, 2).join(' ').slice(0, 300))
+    if (none.length || fresh.length) say('FAIL', 'eye', (none.length ? `no picture of ${none.slice(0, 6).join(', ')}${none.length > 6 ? ` and ${none.length - 6} more` : ''}. ` : '') + [...new Set(fresh.length ? [fresh[0], fresh.at(-1)] : b.errors.slice(0, 1))].map(e => e.split('\n').slice(0, 2).join(' ').slice(0, 300)).join(' | and at the end: '))
     if (missing.length) say('FAIL', 'eye', `nothing to compare with for ${missing.slice(0, 6).join(', ')}, the old version gave no picture. ` + (a.errors[0] ?? '').slice(0, 200))
     const compare = python => spawnSync(python, [join(here, 'sheet.py'), ...dirs, sheet], { encoding: 'utf8' })
     let answer = compare('python')

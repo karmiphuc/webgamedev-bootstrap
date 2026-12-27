@@ -490,6 +490,9 @@ try {
     expect("F old against new: the rules equal themselves", node(["tools/proof/run.mjs", "--base", "HEAD", "--full", "--only", "rules"], dir), { text: /ok +rules +3 of 3/ });
     expect("F old against new: a changed rule is found", node(["tools/proof/plant.mjs", "rule"], dir), { text: /All found/ });
     expect("F old against new: the kit's own sync leaves it alone", boot(ROOT, [".", "--check"], dir), { text: /up to date/ });
+    writeFileSync(join(dir, "tsconfig.json"), readFileSync(join(dir, "tsconfig.json"), "utf8").replace("ES2022", "ES2021"));
+    expect("F old against new: a compiler setting counts as able to change the rules", node(["tools/proof/run.mjs", "--only", "rules"], dir), { text: /3 of 3/ });
+    git(dir, "checkout", "-q", "tsconfig.json");
     // Every planted fault must still have its place in the template, or it proves nothing
     const places = `import g from ${JSON.stringify(new URL(`file://${WIN ? "/" : ""}${join(dir, "tools/proof/game.mjs").replaceAll("\\", "/")}`).href)}; import { readFileSync } from "node:fs"; for (const [n, f] of Object.entries(g.faults)) if (readFileSync(f.file, "utf8").replaceAll("\\r\\n", "\\n").split(f.find).length !== 2) { console.log("GONE " + n); process.exitCode = 1; }`;
     expect("F old against new: every planted fault has its place", node(["--input-type=module", "-e", places], dir), { notText: /GONE/ });
