@@ -8,7 +8,7 @@
 //   C. safe sync: updates untouched kernel/locked files, keeps local edits,
 //      never touches game-owned files, reports conflicts, --resolved, --check
 //   D. locks: pre-push refuses main, PR gate (owner label, visual review,
-//      decision records, append-only fixtures), save shape guard
+//      decision records, a PR that changes the lock itself, append-only fixtures), save shape guard
 //   E. the devblog skill's facts.sh, in small odd repositories
 //
 //   node scripts/selftest.mjs [--only canvas,three] [--fast]   (--fast: no browser tests/soak)
@@ -173,10 +173,48 @@ try {
     commit(dir, "evidence");
     expect("D PR gate: label + reviewed evidence pass", node(["tools/pr-gate.mjs", "--base", "origin/main", "--labels", "owner-approved"], dir), { text: /pr-gate passed/ });
 
+    // Nobody can unlock a file by changing the lock in the same PR. First PR of a new game: main has no list yet
+    const manifestPath = join(dir, "bootstrap.manifest.json");
+    const unlock = () => writeFileSync(manifestPath, JSON.stringify({ ...JSON.parse(readFileSync(manifestPath, "utf8")), locked: [], guarded: [], appendOnly: [] }, null, 2) + "\n");
+    unlock();
+    commit(dir, "empty list in the first PR");
+    expect("D lock: a first PR with an emptied list still needs the label", node(["tools/pr-gate.mjs", "--base", "origin/main"], dir), { status: 1, text: /FAIL\s+locked files changed/ });
+    git(dir, "reset", "-q", "--hard", "HEAD~1");
+
     // Land the bootstrap on main (as a merged PR would), then test game PRs.
     git(dir, "switch", "-q", "main");
     git(dir, "merge", "-q", "--ff-only", "bootstrap");
     git(dir, "-c", "core.hooksPath=/dev/null", "push", "-q", "origin", "main");
+    // The gate exactly as CI runs it: the shell lines of ci.yml, with the pull request checked out
+    const ciGate = (labels = []) => {
+      const yml = readFileSync(join(dir, ".github/workflows/ci.yml"), "utf8");
+      const [, inline, block] = /- name: Check this PR against the charter[\s\S]*?\n {8}run: (?:\|\n((?: {10}.*\n|\n)+)|(.*)\n)/.exec(yml);
+      const sha = (ref) => git(dir, "rev-parse", ref).stdout.trim();
+      const [BASE, HEAD] = [sha("origin/main"), sha("HEAD")];
+      const script = (inline ?? block).replaceAll("${{ github.event.pull_request.base.sha }}", BASE).replaceAll("${{ github.event.pull_request.head.sha }}", HEAD);
+      const temp = mkdtempSync(join(work, "runner-"));
+      const result = spawnSync("bash", ["-e", "-c", script], { cwd: dir, encoding: "utf8", env: { ...env, BASE, HEAD, RUNNER_TEMP: temp, PR_LABELS: JSON.stringify(labels) } });
+      git(dir, "worktree", "prune", "--expire", "now");
+      return result;
+    };
+    const attempt = (name, change, want, labels) => {
+      git(dir, "switch", "-q", "-C", "attempt", "main");
+      change();
+      commit(dir, name);
+      expect(`D lock: ${name}`, ciGate(labels), want);
+      git(dir, "switch", "-q", "main");
+    };
+    const refused = { status: 1, text: /FAIL\s+locked files changed/ };
+    const weaken = () => appendFileSync(join(dir, "tests/locked/saves.test.ts"), "\n// weakened\n");
+    attempt("a locked test changed", weaken, refused);
+    attempt("a locked test changed and the list emptied", () => (weaken(), unlock()), refused);
+    attempt("only the list emptied", unlock, refused);
+    attempt("a locked test changed and the list deleted", () => (weaken(), rmSync(manifestPath)), refused);
+    attempt("a locked test changed and the gate script switched off", () => (weaken(), writeFileSync(join(dir, "tools/pr-gate.mjs"), "console.log('pr-gate passed');\n")), refused);
+    attempt("a locked test changed and the matcher switched off", () => (weaken(), writeFileSync(join(dir, "tools/glob.mjs"), "export const matcher = () => () => false;\nexport const classify = () => () => 'game';\n")), refused);
+    attempt("the owner's label still opens it", () => (weaken(), unlock()), { text: /pr-gate passed/ }, ["owner-approved"]);
+    attempt("a harmless change still passes", () => appendFileSync(join(dir, "src/content/units.ts"), "\n// tweak\n"), { text: /pr-gate passed/ });
+    git(dir, "branch", "-q", "-D", "attempt");
     git(dir, "switch", "-q", "-c", "feature");
     appendFileSync(join(dir, "src/content/units.ts"), "\n// balance tweak\n");
     commit(dir, "content");

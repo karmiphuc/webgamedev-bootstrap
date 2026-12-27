@@ -14,10 +14,12 @@
 //   3. DEFAULTS changed                -> the PR adds/updates a record in docs/decisions/
 //                                         (or carries the owner's label, e.g. a bootstrap sync)
 //   4. docs/GAME_BRIEF.md changed      -> warning: the owner confirms scope changes
+// The lists are read from the BASE branch: a PR cannot unlock a file by editing
+// the list it brings along. In CI the base branch's copy of this script runs.
 // Exit code 1 when a rule fails.
 
 import { execFileSync } from "node:child_process";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { matcher } from "./glob.mjs";
@@ -49,7 +51,15 @@ else if (process.env.PR_LABELS) {
   }
 }
 
-const manifest = JSON.parse(readFileSync(join(ROOT, "bootstrap.manifest.json"), "utf8"));
+// The lock itself: always locked, whatever a list says
+const THE_LOCK = ["bootstrap.manifest.json", "tools/pr-gate.mjs", "tools/glob.mjs", ".github/workflows/ci.yml"];
+// Only the first PR of a new game finds no list on the base branch and brings its own
+const manifestText = tryGit("show", `${base}:bootstrap.manifest.json`) ?? tryGit("show", `${head}:bootstrap.manifest.json`);
+if (!manifestText) {
+  console.error(`pr-gate: no bootstrap.manifest.json in ${base} or ${head}`);
+  process.exit(1);
+}
+const manifest = JSON.parse(manifestText);
 const mergeBase = tryGit("merge-base", base, head);
 if (!mergeBase) {
   console.error(`pr-gate: cannot find a merge base between ${base} and ${head} (fetch the base branch with full history)`);
@@ -70,7 +80,7 @@ const warnings = [];
 const passes = [];
 
 // 1. locked files, owner-guarded game files, and append-only files (adding is fine)
-const isLocked = matcher([...manifest.locked, ...(manifest.guarded ?? [])]);
+const isLocked = matcher([...THE_LOCK, ...manifest.locked, ...(manifest.guarded ?? [])]);
 const isAppendOnly = matcher(manifest.appendOnly ?? []);
 const lockedChanged = [
   ...changed.filter(isLocked),
