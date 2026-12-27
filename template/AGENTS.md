@@ -88,6 +88,7 @@ docs/          brief, fidelity, art direction, assets, testing, decisions, evide
 - [ ] Default changed (stack, renderer, asset policy, budgets): decision record in `docs/decisions/`
 - [ ] `npm run pr-gate` passes; PR description lists player-visible change, checks, design choices, limits
 - [ ] Docs: FIDELITY row updated; ART_DIRECTION if the look changed; decision record if architecture changed
+- [ ] Major release, or a big merged PR with a real lesson: offer the owner a devblog post (`devblog` skill). Offer, do not write unasked
 
 ## 5. Known traps
 
