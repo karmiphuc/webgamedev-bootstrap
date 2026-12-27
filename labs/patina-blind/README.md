@@ -108,4 +108,6 @@ Two AI judges, December 2026, on Rampart and Marshal: whole mechs could not be t
 colour. In 12 close-ups the scans were slightly better 6 times and level 6 times. On 4 processor cores the blue
 metal took 47 s at 2048 and the rusty one 9 s at 1024.
 
-`node --test run.test.mjs` checks the counting of both tests. Both were tried from start to end on Linux only; Windows was not at hand.
+`node --test run.test.mjs` checks the counting of both tests. Both were run from start to end on Linux. On a Windows
+machine without a graphics card the duel's set-up, studio, judging and voting page were run too, with a stand-in for
+Patina's object. Rendering with Patina on Windows, and on a graphics card, is still to be seen.
