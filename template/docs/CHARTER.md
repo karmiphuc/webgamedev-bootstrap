@@ -14,8 +14,8 @@ Three tiers: **Locked** (enforced by tools; only the owner changes them),
 | Same seed + same inputs = same game; a save resumes exactly; state stays valid, bounded, finite | `tests/locked/determinism.test.ts`, `tests/locked/soak.test.ts` |
 | Saves never break: the saved shape changes only with a `SCHEMA` bump, a migration and an old-save fixture, and the owner approves the new shape | `tests/locked/saves.test.ts` (shape guard + fixtures); the recorded shape (`tests/fixtures/schema-signature.json`) is owner-guarded; old-save fixtures are append-only. A saved list that no test has seen filled is refused, because nobody would notice its records change |
 | The built game boots cleanly, fits phone/tablet/desktop, matches the Node simulation, keeps progress, works offline | `tests/e2e/locked.spec.ts` |
-| Any visual change ships with a reviewed evidence record: `docs/evidence/<version>/REVIEW.md` with a capture that is new in this PR and a `## Verdict` of its own that accepts | `tools/pr-gate.mjs` (paths listed under `visual` in `bootstrap.manifest.json`) |
-| Locked and guarded files change only with the owner's `owner-approved` label on the PR | `tools/pr-gate.mjs` (lists in `bootstrap.manifest.json`; list and script are taken from `main`, so editing them in a PR does not unlock it). Also locked: the kit's scripts in `package.json` with their `pre` and `post`, all of `.github/workflows/`, and `src/core/hash.ts` and `save.ts`, which the locked tests rely on |
+| Any visual change ships with a reviewed evidence record: `docs/evidence/<version>/REVIEW.md` with a capture that is new in this PR and a `## Verdict` that begins with "Accept" ("Accept: no visible change" may link an older capture) | `tools/pr-gate.mjs` (paths listed under `visual` in `bootstrap.manifest.json`) |
+| Locked and guarded files change only with the owner's `owner-approved` label on the PR | `tools/pr-gate.mjs` (lists in `bootstrap.manifest.json`; list and script are taken from `main`, so editing them in a PR does not unlock it). Also locked: the kit's scripts in `package.json` with their `pre` and `post`, all of `.github/workflows/`, `src/core/hash.ts` and `save.ts`, which the locked tests rely on, `tools/assets.mjs` with the licence lists, and the `slug` in `game.config.json`: it is the name under which players' saves are kept |
 
 Never: skip, disable, delete or weaken a test to get green; push with `--no-verify`; add the
 `owner-approved` label yourself; run `schema:accept` to paper over an unbumped shape change
@@ -29,6 +29,10 @@ Known limits, so that nobody trusts the gate with more than it can do:
   anybody looked.
 - `src/sim/testkit.ts` belongs to the game and steers the locked tests. They refuse an
   `invariants` that never complains and a soak that is too short, but not every weak player script.
+  A saved field that neither `play()` nor `examples()` ever sets is not seen by the shape guard.
+- Looks can also change through data in `src/content`. Only the golden picture notices that.
+- The push hook works where `npm ci` or `npm run check` has run once. GitHub's branch protection is
+  what really keeps `main` closed; switch it on.
 
 **Contracts the game keeps** (the locked tests depend on them; everything behind them is open):
 

@@ -35,6 +35,7 @@
   "guarded": [
     "src/core/hash.ts",
     "src/core/save.ts",
+    "tools/assets.mjs",
     "tests/fixtures/schema-signature.json"
   ],
   "appendOnly": [
@@ -70,7 +71,11 @@
     "src/style.css",
     "index.html",
     "public/assets/**",
-    "tests/e2e/__screenshots__/**"
+    "tests/e2e/__screenshots__/**",
+    "tests/e2e/pixels.spec.ts"
+  ],
+  "notVisual": [
+    "public/assets/provenance.json"
   ],
   "defaults": {
     "files": [

@@ -182,6 +182,23 @@ try {
     }
     writeFileSync(lostLock, lockText);
     expect("C with the lock file back, all is well", boot(ROOT, [".", "--no-install"], lost), { text: /sync: up to date/ });
+    // What an owner already has in the folder stays
+    const owned = join(work, "owned");
+    const own = (files) => (rmSync(owned, { recursive: true, force: true }), Object.entries(files).forEach(([f, t]) => (mkdirSync(dirname(join(owned, f)), { recursive: true }), writeFileSync(join(owned, f), t))));
+    const kept = (name, file, text) => expect(`C ${name}`, { status: existsSync(join(owned, file)) && readFileSync(join(owned, file), "utf8") === text ? 0 : 1, stdout: "", stderr: "" });
+    own({ "README.md": "# Space Cats\n\nA game for my daughter.\nShe draws the cats.\n" });
+    boot(ROOT, [owned, "--no-install"], work);
+    kept("a short README with words of the owner is kept", "README.md", "# Space Cats\n\nA game for my daughter.\nShe draws the cats.\n");
+    own({ "CREDITS.md": "my credits\n" });
+    expect("C --force does not write over CREDITS.md", boot(ROOT, [owned, "--no-install", "--force"], work), { status: 1, text: /CREDITS\.md/ });
+    kept("and it is still there", "CREDITS.md", "my credits\n");
+    own({ "tests/e2e/__screenshots__/mine.png": "mine" });
+    boot(ROOT, [owned, "--no-install", "--force", "--renderer", "phaser"], work);
+    kept("the owner's own screenshots stay with another renderer", "tests/e2e/__screenshots__/mine.png", "mine");
+    // A game is a repository of its own: hooks, gate and workflows only work at its root
+    const parent = emptyRepo("mono");
+    expect("C a game inside another repository is refused", boot(ROOT, ["games/cats", "--no-install"], parent), { status: 1, text: /inside the repository[\s\S]*git init/ });
+    expect("C and nothing was written there", git(parent, "status", "--porcelain"), { notText: /\S/ });
     // --force into a folder of somebody's files keeps what it would write over
     const full = join(work, "full-folder");
     mkdirSync(join(full, "src/app"), { recursive: true });
@@ -209,6 +226,31 @@ try {
     boot(up, [".", "--no-install"], dir);
     const looks = readFileSync(pkgFile, "utf8");
     expect("C package.json keeps its indentation", { status: /^ {4}"name"/m.test(looks) && !looks.endsWith("\n") && JSON.parse(looks).scripts.typecheck === "tsc --noEmit" ? 0 : 1, stdout: looks.slice(0, 120), stderr: "" });
+    // A script of the kit that both sides changed can be resolved like a file
+    commit(dir, "before the script conflict");
+    const setScript = (file, k, v) => { const p = JSON.parse(readFileSync(file, "utf8")); p.scripts[k] = v; writeFileSync(file, JSON.stringify(p, null, 2) + "\n"); };
+    setScript(pkgFile, "build", "vite build && echo mine");
+    setScript(join(up, "template/package.json"), "build", "vite build && echo theirs");
+    expect("C a script changed on both sides is a conflict", boot(up, [".", "--no-install"], dir), { status: 3, text: /package\.json:scripts\.build/ });
+    expect("C that is not resolved by saying all", boot(up, [".", "--no-install", "--resolved", "all"], dir), { status: 1, text: /package\.json:scripts\.build has not been touched/ });
+    setScript(pkgFile, "build", "vite build && echo theirs and mine");
+    expect("C and is resolved by its name", boot(up, [".", "--no-install", "--resolved", "package.json:scripts.build"], dir));
+    expect("C for good", boot(up, [".", "--no-install"], dir), { text: /up to date/ });
+    // Windows line endings are not an edit
+    commit(dir, "resolved script");
+    for (const f of ["src/core/hash.ts", "tools/check.mjs"]) writeFileSync(join(dir, f), readFileSync(join(dir, f), "utf8").replace(/\r?\n/g, "\r\n"));
+    expect("C Windows line endings are not an edit", boot(up, [".", "--no-install"], dir), { notText: /kept\s+(src\/core\/hash\.ts|tools\/check\.mjs)/ });
+    git(dir, "checkout", "-q", ".");
+    // A folder of the game that is a link: nothing is written outside the game
+    const outside = join(work, "outside-tools");
+    cpSync(join(dir, "tools"), outside, { recursive: true });
+    rmSync(join(dir, "tools"), { recursive: true });
+    sh("ln", ["-s", outside, join(dir, "tools")]);
+    appendFileSync(join(up, "template/tools/serve.mjs"), "\n// upstream serve change\n");
+    expect("C a linked folder is not written through", boot(up, [".", "--no-install"], dir), { status: 1, text: /tools[\s\S]*outside/ });
+    expect("C the folder behind the link is untouched", { status: readFileSync(join(outside, "serve.mjs"), "utf8").includes("upstream serve change") ? 1 : 0, stdout: "", stderr: "" });
+    rmSync(join(dir, "tools"));
+    git(dir, "checkout", "-q", ".");
     expect(".bootstrap/ is ignored by git", git(dir, "check-ignore", ".bootstrap/incoming/x"), { status: 0 });
   }
 
@@ -293,12 +335,24 @@ try {
     attempt("the verdict of the template is no verdict", looked("![a](new.png)\n\n## Verdict\n\nAccept / accept with follow-ups (#issues) / reject — one line, on the line after the heading\n"), unseen);
     attempt("an old picture is no evidence for a new change", looked("![a](../v0.1.0/start-desktop.png)\n\n## Verdict\n\nAccept, buttons are easy to hit.\n", null), unseen);
     attempt("a review that rejects does not pass", looked("![a](new.png)\n\n## Verdict\n\nReject: buttons overlap.\n"), unseen);
+    for (const [word, verdict] of [["TODO", "TODO"], ["needs rework", "Needs rework, do not merge yet"], ["I reject this", "I reject this"], ["looks fine?", "Not accepted yet"]])
+      attempt(`the verdict "${word}" is no yes`, looked(`![a](new.png)\n\n## Verdict\n\n${verdict}\n`), unseen);
+    attempt("a file that only calls itself a picture", () => (looked("![a](new.png)\n\n## Verdict\n\nAccept, buttons are easy to hit.\n")(), writeFileSync(join(dir, "docs/evidence/v0.2.0/new.png"), "x")), unseen);
+    attempt("a change nobody can see needs no new picture", looked("![a](../v0.1.0/start-desktop.png)\n\n## Verdict\n\nAccept: no visible change, only a comment.\n", null), yes);
+    attempt("the golden test made more forgiving", () => edit("tests/e2e/pixels.spec.ts", (t) => t + "\n// maxDiffPixels: 99999\n"), unseen);
+    attempt("a typing error in the list of sources", () => edit("public/assets/provenance.json", (t) => t.replace("Project authors", "The project's authors")), yes);
+    attempt("the game renamed: every player's save would be lost", () => edit("game.config.json", (t) => t.replace(/"slug": "[^"]+"/, '"slug": "better-name"')), { status: 1, text: /slug[\s\S]*saves/ });
+    attempt("a licence added to the public list", () => edit("tools/assets.mjs", (t) => t.replace('"CC0-1.0",', '"CC0-1.0", "personal-use-only",')), refused);
     attempt("an old decision touched up is no reason for a new change", () => (edit("vite.config.ts", (t) => t + "\n// change\n"), edit("docs/decisions/0001-bootstrap-stack.md", (t) => t + "\n")), { status: 1, text: /without a decision record/ });
     attempt("the decision template filled with nothing", () => (edit("vite.config.ts", (t) => t + "\n// change\n"), cpSync(join(dir, "docs/decisions/TEMPLATE.md"), join(dir, "docs/decisions/0003-x.md"))), { status: 1, text: /without a decision record/ });
     attempt("fourteen thousand files at once", () => { mkdirSync(join(dir, "public/data"), { recursive: true }); for (let i = 0; i < 14000; i++) writeFileSync(join(dir, `public/data/a-rather-long-name-for-a-small-file-of-the-game-${i}.json`), "1"); weaken(); }, refused);
     attempt("the owner's label still opens it", () => (weaken(), unlock()), { text: /pr-gate passed/ }, ["owner-approved"]);
     attempt("a harmless change still passes", () => appendFileSync(join(dir, "src/content/units.ts"), "\n// tweak\n"), { text: /pr-gate passed/ });
     git(dir, "branch", "-q", "-D", "attempt");
+    // Run by hand, the gate looks at commits. It says so when there is more
+    weaken();
+    expect("D PR gate: work that is not committed is named", node(["tools/pr-gate.mjs", "--base", "main"], dir), { text: /not committed[\s\S]*tests\/locked\/saves\.test\.ts/ });
+    git(dir, "checkout", "-q", ".");
     git(dir, "switch", "-q", "-c", "feature");
     appendFileSync(join(dir, "src/content/units.ts"), "\n// balance tweak\n");
     commit(dir, "content");
@@ -362,6 +416,18 @@ try {
     undo = change("src/sim/testkit.ts", "ticks: 20 * 60 * 30", "ticks: 60");
     expect("D testkit: a soak of a minute is refused", sh("npx", ["vitest", "run", "tests/locked"], dir), { status: "nonzero", text: /SOAK/ });
     undo();
+    // Media that ships without a source and a licence
+    mkdirSync(join(dir, "public/music"), { recursive: true });
+    writeFileSync(join(dir, "public/music/theme.ogg"), "OggS");
+    expect("D assets: music beside the assets folder is refused", node(["tools/assets.mjs"], dir), { status: 1, text: /public\/music\/theme\.ogg/ });
+    rmSync(join(dir, "public/music"), { recursive: true });
+    writeFileSync(join(dir, "src/ui/logo.webp"), "RIFF");
+    expect("D assets: a picture inside src is refused", node(["tools/assets.mjs"], dir), { status: 1, text: /src\/ui\/logo\.webp/ });
+    rmSync(join(dir, "src/ui/logo.webp"));
+    // The hook is there even when git init came after the install
+    git(dir, "config", "--unset", "core.hooksPath");
+    node(["tools/check.mjs"], dir);
+    expect("D check puts the push hook in place", git(dir, "config", "core.hooksPath"), { text: /\.githooks/ });
     // One test.only in the game's own tests would skip all the others
     undo = change("tests/e2e/game.spec.ts", "test(", "test.only(");
     expect("D test.only in a browser test is refused in CI", spawnSync("npx", ["playwright", "test", "--list"], { cwd: dir, encoding: "utf8", env: { ...env, CI: "1" } }), { status: "nonzero", text: /only/i });

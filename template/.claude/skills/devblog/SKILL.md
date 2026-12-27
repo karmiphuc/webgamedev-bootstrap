@@ -29,7 +29,7 @@ Run `bash <this skill>/scripts/facts.sh [FROM] [TO]` inside the repository. With
 Look for:
 
 - **the turn:** what did we believe, and what turned out to be true?
-- **what broke,** and who noticed: a person, a test, a player?
+- **what broke,** and who noticed: a person, a test, a player? If the history does not say, neither does the post; ask Karmi in the message.
 - **Karmi's own words** from messages, issues and briefs. One short real quote beats a paragraph about it.
 - **three to five numbers** that carry the story, each with the place it comes from
 - **a picture:** before and after is best. Open it and look at it before you use it. If there is none, a few lines of real output can do its job. Do not make a decorative one.
@@ -61,21 +61,23 @@ What goes in, about 800 to 1,200 words. These are ingredients, not headings. Mer
 3. **Short version.** Three or four bullets for people who leave now.
 4. **The trouble,** told so that someone outside the project sees it. Explain every project word or drop it.
 5. **What happened.** Two to four parts with headings that say something. Include what went wrong on our side.
-6. **What it is an example of,** beyond this project. Tie it to something people talk about now, with a source. Then the lesson, once, in bold, said the way one would say it to a friend.
+6. **What it is an example of,** beyond this project. Tie it to something people talk about now, with a source. Then the lesson, in bold, said the way one would say it to a friend.
 7. **What a reader can use tomorrow,** three to five things.
-8. **What is still open,** honestly. Then sign off.
+8. **What is still open,** honestly: the two or three limits that matter to a reader, in plain sentences. The rest goes into the message. Then sign off, without coming back to the comparison one last time.
 
-**A reader of three posts must not see the mould.** Put the headings of the last posts beside yours: at most one may be the same, "Short version" included. If the last post ended with a list, end with something else. The turn of the story can also open it.
+**The trouble starts within the first 250 words.** What the project is fits in three sentences. History, features and promises come later, where the story needs them, or not at all.
+
+**A reader of three posts must not see the mould.** Put the headings of the last posts beside yours: at most one may be the same, "Short version" included. If the repository has no posts yet, compare with `references/example.md`. If the last post ended with a list, end with something else. The turn of the story can also open it.
 
 **One comparison for the whole post.** Pick the one that carries the idea and drop the others, however nice. An egg, a night guard and a soda bottle in one text cancel each other out.
 
-**Few maxims.** A sentence that would look good on a mug ("green means I found nothing") is allowed once, as the lesson. Anywhere else, say what happened instead.
+**Few maxims.** A sentence that would look good on a mug ("green means I found nothing") is allowed once, as the lesson; the short version may say it in other words. Anywhere else, say what happened instead.
 
 Passion comes from specifics, not from adjectives. "A hand that closed on the air beside a stretcher" does more than "I care deeply about quality".
 
 ### The topical part
 
-Search for something recent and relevant. Prefer the original source, check whether there is a newer edition, and confirm a number in two places before using it. Quote it as worded ("completely agree that they always check" is not "check"). Say so when the source has something to sell. If you cannot open the page, leave its numbers out: search excerpts and reprints of one press release are not a second source. Say in the message what you would have used, so that Karmi can open it and decide. If nothing fits, leave the section to the lesson alone: a forced trend is worse than none.
+Search for something recent and relevant. Prefer the original source, check whether there is a newer edition, and confirm a number in two places before using it. Quote it as worded ("completely agree that they always check" is not "check"). Say so when the source has something to sell. If you cannot open the page, leave the page out of the post, link and numbers alike: search excerpts and reprints of one press release are not a source. Say in the message what you would have used, so that Karmi can open it and decide. If nothing fits, leave the section to the lesson alone: a forced trend is worse than none.
 
 ## 5. Check it like a stranger
 
@@ -89,7 +91,7 @@ Search for something recent and relevant. Prefer the original source, check whet
 
 ## 6. Hand it over
 
-Save it as `docs/devblog/YYYY-MM-DD-short-title.md` with today's date, unless the repository already keeps its posts somewhere. If the work is older, say in the text when it happened. Put pictures beside it and link the post from the README. Follow the repository's own rules for branches, checks and commits, and open a draft pull request. Without a remote, commit on a branch and say so. Merge only when Karmi says so.
+Save it as `docs/devblog/YYYY-MM-DD-short-title.md` with today's date, unless the repository already keeps its posts somewhere or Karmi named a place. If the work is older, say in the text when it happened. Put pictures beside it and link the post from the README. Follow the repository's own rules for branches, checks and commits, and open a draft pull request. Without a remote, commit on a branch and say so. Merge only when Karmi says so.
 
 In the message, give the link or the text, and then list:
 

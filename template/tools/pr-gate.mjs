@@ -12,6 +12,7 @@
 //   2. VISUAL files changed            -> the PR adds/updates docs/evidence/**/REVIEW.md
 //                                         with a "## Verdict" of its own that accepts, and
 //                                         a linked image that is new or changed in the PR
+//                                         ("Accept: no visible change" may link an older one)
 //   3. DEFAULTS changed                -> the PR adds a new record in docs/decisions/
 //                                         (or carries the owner's label, e.g. a bootstrap sync)
 //   4. docs/GAME_BRIEF.md changed      -> warning: the owner confirms scope changes
@@ -101,6 +102,11 @@ const lockedChanged = [
   ...changed.filter(isLocked),
   ...status.filter((s) => isAppendOnly(s.path) && s.code !== "A").map((s) => `${s.path} (${s.code === "D" ? "deleted" : "modified"})`),
 ];
+// The slug is the name under which the browser keeps a player's save, and imports compare it
+if (changed.includes("game.config.json") && exists(mergeBase, "game.config.json")) {
+  const [a, b] = [mergeBase, head].map((ref) => jsonAt(ref, "game.config.json").slug);
+  if (a !== b) lockedChanged.push(`game.config.json slug (${a} -> ${b}: players would lose their saves)`);
+}
 // The scripts of the kit start the checks. "check": "echo fine" would switch them all off. pre... and post... of them run along
 if (changed.includes("package.json") && exists(mergeBase, "package.json")) {
   const a = jsonAt(mergeBase, "package.json").scripts ?? {};
@@ -118,7 +124,18 @@ if (lockedChanged.length) {
 // 2. visual changes need a reviewed evidence record
 const isVisual = matcher(manifest.visual);
 const isShared = matcher([...manifest.locked, ...manifest.kernel]);
-const visualChanged = changed.filter((f) => isVisual(f) && !isShared(f));
+const notVisual = matcher(manifest.notVisual ?? []);
+const visualChanged = changed.filter((f) => isVisual(f) && !isShared(f) && !notVisual(f));
+/** Is it really a picture or a film? By its first bytes; an empty or renamed file is none. */
+const isPicture = (path) => {
+  try {
+    const b = execFileSync("git", ["cat-file", "blob", `${head}:${path}`], { cwd: ROOT, maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "ignore"] });
+    const h = b.toString("latin1", 0, 16);
+    return b.length > 200 && (h.startsWith("\x89PNG") || h.startsWith("\xff\xd8\xff") || h.startsWith("GIF8") || (h.startsWith("RIFF") && h.slice(8, 12) === "WEBP") || h.startsWith("\x1aE\xdf\xa3") || h.slice(4, 8) === "ftyp");
+  } catch {
+    return false;
+  }
+};
 if (visualChanged.length) {
   const reviews = changed.filter((f) => /^docs\/evidence\/.+\/REVIEW\.md$/.test(f) && exists(head, f));
   const problems = [];
@@ -130,14 +147,14 @@ if (visualChanged.length) {
     const EXT = "\\.(?:png|webp|jpe?g|gif|webm|mp4)";
     const links = [new RegExp(`\\]\\(\\s*([^)\\s<>]+${EXT})(?:\\s+["'(][^)]*)?\\s*\\)`, "gi"), new RegExp(`\\]\\(\\s*<([^>]+${EXT})>`, "gi"), new RegExp(`src\\s*=\\s*["']([^"']+${EXT})["']`, "gi")];
     const images = links.flatMap((re) => [...text.matchAll(re)]).flatMap((m) => [m[1], unescaped(m[1])]).map((l) => posix.normalize(posix.join(posix.dirname(review), l)));
-    const present = [...new Set(images)].filter((p) => exists(head, p));
+    const present = [...new Set(images)].filter((p) => exists(head, p) && isPicture(p));
     const fresh = present.filter((p) => changed.includes(p));
     if (!verdict || !verdict[1].trim()) problems.push(`${review}: "## Verdict" is missing or empty`);
     else if (/accept\s*\/.*\/\s*reject/i.test(verdict[1])) problems.push(`${review}: the verdict is still the text of the template`);
-    else if (/^\W*(reject|not accepted|do not accept)/i.test(verdict[1])) problems.push(`${review}: the verdict rejects the change`);
-    else if (!present.length) problems.push(`${review}: links no image that exists in this PR`);
-    else if (!fresh.length) problems.push(`${review}: its images are older than this change; capture new ones`);
-    else good = `${review} (${fresh.length} new image(s), verdict: ${verdict[1].trim().slice(0, 60)})`;
+    else if (!/^\W*accept(ed)?\b/i.test(verdict[1])) problems.push(`${review}: the verdict does not begin with "Accept"`);
+    else if (!present.length) problems.push(`${review}: links no real image that exists in this PR`);
+    else if (!fresh.length && !/no visible change/i.test(verdict[1])) problems.push(`${review}: its images are older than this change; capture new ones, or write "Accept: no visible change" when the captures came out the same`);
+    else good = `${review} (${fresh.length} new of ${present.length} image(s), verdict: ${verdict[1].trim().slice(0, 60)})`;
   }
   if (good) passes.push(`visual change reviewed: ${good}`);
   else
@@ -176,6 +193,10 @@ if (defaultsChanged.length) {
 
 // 4. brief changes
 if (changed.includes("docs/GAME_BRIEF.md")) warnings.push("docs/GAME_BRIEF.md changed: the owner confirms scope changes in review");
+
+// Run by hand: what is not committed has not been judged
+const open = head === "HEAD" ? (tryGit("status", "--porcelain", "-z") ?? "").split("\0").filter(Boolean).map((l) => l.replace(/^.. ?/, "")) : [];
+if (open.length) warnings.push(`${open.length} file(s) are not committed and were NOT looked at: ${open.slice(0, 5).join(", ")}${open.length > 5 ? ", ..." : ""}`);
 
 const lines = [
   `pr-gate: ${changed.length} changed file(s) between ${base} and ${head}`,
