@@ -34,7 +34,7 @@ and that the browser runs the *same* simulation as Node (state hash comparison).
 
 | Alternative | Why not by default |
 | --- | --- |
-| Many screenshot goldens | brittle across fonts/GPUs; WebGL output varies. One canvas golden + reviewed evidence instead |
+| Many screenshot goldens | brittle across fonts/GPUs; WebGL output varies. One canvas golden + reviewed evidence instead. Comparing two versions on one machine in one run stores no picture and has neither problem: [extras/repeatable-game-tests](../extras/repeatable-game-tests/SKILL.md), optional |
 | Retries in CI | hide nondeterminism; the template forbids them (`retries: 0`) |
 | Coverage targets | reward tests that mirror code; the template tests player-noticeable behaviour |
 | Real-device farms | cost; record honestly that software-rendered timings are not device FPS |

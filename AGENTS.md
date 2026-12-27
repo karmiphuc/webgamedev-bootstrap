@@ -66,6 +66,8 @@ A sync that touches locked files needs the owner's label.
   no start of `npm` or `node_modules/.bin/*` without a shell. CI has only Linux: run the self-test on a
   Windows PC as well when you change how programs are started.
 - After changing pinned versions: `node scripts/relock.mjs`.
+- `extras/` is not copied into games. `extras/repeatable-game-tests/proof` is the one source of that engine: change it here,
+  never only in a game. Its shared lock keeps its name, or old and new copies would draw at the same time.
 - Adding a file: decide its class in the manifest first. Rules that matter to the owner belong in
   `template/docs/CHARTER.md` and must be enforced by a test or the PR gate, not only written down.
 - Work on a branch and open a PR; CI runs the self-test.

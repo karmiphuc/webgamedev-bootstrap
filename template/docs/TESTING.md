@@ -19,6 +19,11 @@ Locked layers (L2–L5 generic parts) talk to the game only through `src/sim/tes
 and `window.__game`, so they stay fixed while the game changes completely.
 Browser tests: `tests/e2e/locked.spec.ts` (LOCKED contract) + your own specs (e.g. `game.spec.ts`).
 
+**Optional, only when the owner wants it:** what did my change do to the game? `extras/repeatable-game-tests` in
+[webgamedev-bootstrap](https://github.com/karmiphuc/webgamedev-bootstrap/tree/main/extras/repeatable-game-tests) plays the
+old and the new version side by side and names every battle and every picture that differs. Good before a refactor or
+speed-up that must change nothing, and with `three` or `phaser`, which have no golden picture. No layer above needs it.
+
 ## Principles
 
 - **Test behaviour the player would notice.** "A kill pays once", "the hero stops at the target",
