@@ -9,7 +9,7 @@
 //      never touches game-owned files, reports conflicts, --resolved, --check
 //   D. locks: pre-push refuses main, PR gate (owner label, visual review,
 //      decision records, a PR that changes the lock itself, append-only fixtures), save shape guard
-//   E. the devblog skill's facts.sh, in small odd repositories
+//   E. the devblog skill's facts.sh, in small odd repositories; the use-susuki baker's refusals
 //
 //   node scripts/selftest.mjs [--only canvas,three] [--fast]   (--fast: no browser tests/soak)
 
@@ -438,6 +438,13 @@ try {
   }
   // ---------------------------------------------------------------- E
   expect("E devblog facts: accents, corrected posts, small, shallow and empty repositories", sh("bash", [join(ROOT, "scripts/devblog-facts.test.sh"), join(ROOT, "template/.claude/skills/devblog/scripts/facts.sh"), join(work, "facts")], ROOT), { notText: /FAULT/ });
+  {
+    // The renderer is Susuki's own and is not fetched here: this checks that the baker says so and stops.
+    const bake = join(ROOT, "template/.claude/skills/use-susuki/scripts/bake.mjs"), model = join(ROOT, "template/.claude/skills/use-susuki/references/farmhouse.js");
+    mkdirSync(join(work, "bake"), { recursive: true });
+    expect("E use-susuki: the baker stops and says why without a Susuki checkout", sh("env", ["-u", "SUSUKI_HOME", "node", bake, model, "out"], join(work, "bake")), { status: 1, text: /no Susuki checkout/ });
+    expect("E use-susuki: the baker refuses an option it does not know", sh("node", [bake, "--facing", "8", model, "out"], join(work, "bake")), { status: 1, text: /did not understand/ });
+  }
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

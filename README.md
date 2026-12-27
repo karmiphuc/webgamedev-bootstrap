@@ -52,7 +52,7 @@ Every game carries `docs/CHARTER.md` with three tiers:
 | Assets | `provenance.json` register, licence policy, pinned SHA-256, hard-alpha / grid / palette checks, contact sheets, generated CREDITS | coherent look, no licence surprises |
 | Visual guidance | ART_DIRECTION with measured-reference table, style gate, animation rules, review checklist; `npm run evidence` captures | the look is reviewed, not hoped for |
 | Tests | locked + game tests in Node, soak with budgets, browser tests on desktop/tablet/phone against `dist/` (offline, sub-path, Node-vs-browser state hash, pixel golden) | lean, deterministic, catches real defects |
-| Agents | CHARTER (locked / defaults / open), AGENTS.md session routine + definition of done + traps, GAME_NOTES, CLAUDE.md, 6 skills | a fresh agent knows the rules in one read |
+| Agents | CHARTER (locked / defaults / open), AGENTS.md session routine + definition of done + traps, GAME_NOTES, CLAUDE.md, 7 skills | a fresh agent knows the rules in one read |
 | Locks | `tests/locked/*` via a small `src/sim/testkit.ts` adapter, save-shape guard, `tests/e2e/locked.spec.ts`, pre-push hook, `tools/pr-gate.mjs`, `bootstrap.manifest.json` | breaking a rule that matters takes the owner's label |
 | Delivery | GitHub Actions: gate → soak → browser tests → Pages deploy (blocked for `private-personal`) → live commit verification; offline service worker | test what ships; play offline |
 
@@ -61,7 +61,7 @@ Every game carries `docs/CHARTER.md` with three tiers:
 | Doc | For |
 | --- | --- |
 | [ARCHITECTURE.md](docs/ARCHITECTURE.md) | the system design, options considered, decisions |
-| [LESSONS.md](docs/LESSONS.md) | evidence from six projects, and bugs caught while building this |
+| [LESSONS.md](docs/LESSONS.md) | evidence from eight projects, and bugs caught while building this |
 | [CLONE_PLAYBOOK.md](docs/CLONE_PLAYBOOK.md) | from "I want X" to a playable remake, phase by phase |
 | [VISUAL_GUIDE.md](docs/VISUAL_GUIDE.md) | measuring a reference look, choosing an art pipeline, coherence rules |
 | [ASSET_SOURCING.md](docs/ASSET_SOURCING.md) | where to find assets and how licences map to policies |

@@ -130,3 +130,19 @@ this is the version to work from. It is guidance: the last column says where the
 | A planted fault crashed the program before the check was reached, and first looked like a catch | It has to fail for the right reason: read the message, not only the colour | TESTING.md "Before you trust a check" |
 | "Double-check" after everything was green found two of the faults above | Read the gate itself once more before merging. It is code too | habit; no gate enforces it |
 | Hands missed wheels and handles that had been moved after the pose was set | Mark the grip in the line that draws the handle, and let the hand follow the mark | no example in the template: it has no held objects |
+
+## Trying a new look (Shinobi Hollow and DEEPHOLD)
+
+Added on 2026-12-27, from one session that tried the Susuki engine on two finished games and rebuilt the buildings of
+one of them. Shinobi Hollow is a pixel-art village builder, DEEPHOLD a self-running colony simulation.
+
+| What happened | Lesson | Where it lives here |
+| --- | --- | --- |
+| Asked to try an engine, the agent copied three of its lighting tricks onto the old art. The owner turned it down | Try a tool the way it is meant to be used, with new art, before judging it | `use-susuki` skill, section 1 |
+| The first proper test, 13 new models in the real engine, turned the agent's verdict of "skip the engine" around, and won the owner over | A look is judged from pictures of the real thing. Build the small real version early | `use-susuki` skill; evidence review |
+| A browser test counted 700 frames and was reported as "it draws". The canvas was blank, and so was a plain red one | Run the test on something that must work first. Without that it proves nothing | `use-susuki` skill, section 5 |
+| Buildings were "meh": four cultures and every trade had the same open box | Shape before texture: squint, and each kind must still be told apart | VISUAL_GUIDE §3.7 |
+| Mock-ups were drawn inside the running game, on the same four villages, before and after | Discuss a look over pictures of the same moment, not over descriptions | VISUAL_GUIDE §3.7 |
+| Ten effects went into one copy, each with its own switch, and the weak ones were named | Offer ideas so that each can be refused alone, and say which are weak | habit; no gate enforces it |
+| Moving sun shadows doubled the drawing time in dense woods. Leaving out those hidden inside the wood brought it to 5% | Measure each effect alone, on and off in one run | habit; no gate enforces it |
+| A film clip called "Morning mist" showed rain and no mist | Watch the film before it is sent. A caption is a claim | `visual-review` skill |
