@@ -67,6 +67,8 @@ Every game carries `docs/CHARTER.md` with three tiers:
 | [TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md) | why the tests are shaped this way |
 | [GENRE_MODULES.md](docs/GENRE_MODULES.md) | MOBA, ARPG, tactics, management, crew-sim, shooter checklists |
 
+Karmi’s devblog · [Show me the two I’ll mix up](docs/devblog/2026-12-27-show-me-the-two-ill-mix-up.md) — a visual review exercise with two soldiers and two flasks.
+
 ## Maintaining the bootstrap
 
 ```sh

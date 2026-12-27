@@ -76,3 +76,10 @@ asset you add. Keep captures in `reference/` (git-ignored).
 `npm run evidence` → open captures on desktop/tablet/phone → watch motion in `npm run dev` →
 write `docs/evidence/v<version>/REVIEW.md` with P1/P2/P3 findings → fix → repeat.
 The golden image (canvas) guards against accidental pixel changes between reviews.
+
+When a batch needs to be easy to tell apart, put the two most similar examples side by side
+at play size. Keep the camera and lighting fixed. Hide a clue such as the label, colour or
+equipment and ask which one a player would pick. Record the cue they used. Restore the
+full presentation and repeat in context, then look for the next closest pair in the batch.
+
+[Try the exercise with the iron monk and the samurai](devblog/2026-12-27-show-me-the-two-ill-mix-up.md).
