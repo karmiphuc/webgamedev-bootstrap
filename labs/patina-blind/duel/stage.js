@@ -78,6 +78,7 @@ window.meet = view => {
   return hit ? hit.point.toArray() : null
 }
 renderer.setSize(1000, 1000)
+const stamp = Object.assign(document.createElement('canvas'), { width: 32, height: 32 }).getContext('2d', { willReadFrequently: true })
 camera.aspect = 1
 camera.updateProjectionMatrix()
 window.shoot = async view => {
@@ -93,6 +94,10 @@ window.shoot = async view => {
   }
   await new Promise(requestAnimationFrame)
   render(camera)
+  // A graphics driver can fail in silence. The object and the floor always differ, so one flat colour means that nothing was drawn.
+  stamp.drawImage(renderer.domElement, 0, 0, 32, 32)
+  const tones = stamp.getImageData(0, 0, 32, 32).data.filter((_, i) => i % 4 === 1)
+  if (Math.max(...tones) - Math.min(...tones) < 12) throw new Error('The picture is blank: the browser drew nothing with ' + backend)
   return renderer.domElement.toDataURL('image/png')
 }
 window.ready = true
