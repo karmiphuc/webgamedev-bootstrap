@@ -247,8 +247,8 @@ function sync(o) {
   if ("bootstrapCommit" in lock)
     die(
       `${target} was made with version 1 of the kit, which cannot be updated by a sync. Nothing was changed.\n` +
-        "Make a new game with this kit beside it and move your own files over (src/content, src/sim, src/render, src/ui, public/assets, docs), " +
-        "then write src/sim/testkit.ts for your rules.\n" +
+        "Make a new game with this kit beside it and move your own files over: src/content, src/sim, src/render, src/ui, your changes in src/app, index.html, " +
+        "public/assets, game.config.json, your own tests and your own docs (not the docs that came with the kit). Then write src/sim/testkit.ts for your rules.\n" +
         "If an earlier sync has already deleted vite.config.ts or src/app/audio.ts, git still has them: git checkout <commit before the sync> -- <file>.",
     );
   lock.files ??= {};
