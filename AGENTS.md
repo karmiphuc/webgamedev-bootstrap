@@ -46,7 +46,9 @@ A game made with version 1 of the kit (its `bootstrap.lock.json` has `bootstrapC
 the way to move it over by hand.
 
 Merge each conflict against `.bootstrap/incoming/<path>`, then
-`node ../webgamedev-bootstrap/bootstrap.mjs . --resolved <path>`. Run `npm run check`, then open a PR.
+`node ../webgamedev-bootstrap/bootstrap.mjs . --resolved <path>` (`all` only when every one is merged: a file
+nobody has touched since is refused). When the shape guard then says a list has "never seen a record", run
+`npm run schema:accept`: it completes the recorded shape without a SCHEMA bump. Run `npm run check`, then open a PR.
 A sync that touches locked files needs the owner's label.
 
 ## C. You are changing the bootstrap ITSELF

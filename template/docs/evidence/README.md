@@ -3,7 +3,8 @@
 Automated tests prove behaviour; they cannot tell you whether the game *looks* right.
 This is a LOCKED rule: the PR gate fails any PR that touches visual files (see `visual` in
 `bootstrap.manifest.json`) unless the same PR adds or updates `docs/evidence/<version>/REVIEW.md`
-with at least one linked image that exists and a filled `## Verdict`. For every visual change:
+with at least one linked image that is new or changed in that PR, and a `## Verdict` of its own that
+accepts (the template's line does not count, and a rejection does not pass). For every visual change:
 
 1. `npm run evidence` → captures every scene in `tests/e2e/evidence.spec.ts` on desktop,
    tablet and phone into `docs/evidence/v<version>/`.

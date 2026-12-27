@@ -32,6 +32,26 @@ function unionArray(shapes: Shape[]): Shape[] {
   return [...uniq.values()].sort((a, b) => key(a).localeCompare(key(b)));
 }
 
+/** Lists of which not one record has been seen: a change in their records would go unnoticed. */
+export function unseen(s: Shape, path = "state"): string[] {
+  if (typeof s === "string") return [];
+  if (isArray(s)) return s["[]"].length ? s["[]"].flatMap((q) => unseen(q, `${path}[]`)) : [path];
+  return Object.entries(s).flatMap(([k, v]) => unseen(v, `${path}.${k}`));
+}
+
+/** Is `now` the same shape as `then`, apart from lists that `then` had only seen empty? */
+export function sameButFilled(then: Shape, now: Shape): boolean {
+  if (typeof then === "string" || typeof now === "string") return key(then) === key(now);
+  if (isArray(then)) {
+    if (!isArray(now)) return false;
+    if (!then["[]"].length) return true;
+    return then["[]"].length === now["[]"].length && then["[]"].every((q, i) => sameButFilled(q, now["[]"][i]));
+  }
+  if (isArray(now)) return false;
+  const [a, b] = [Object.keys(then), Object.keys(now)];
+  return a.length === b.length && a.every((k) => k in now && sameButFilled(then[k], now[k]));
+}
+
 /** Merge two shapes. `null` is absorbed by any other type (nullable fields). */
 export function merge(a: Shape, b: Shape): Shape {
   if (a === "null") return b;

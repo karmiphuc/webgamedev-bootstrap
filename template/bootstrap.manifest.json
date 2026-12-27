@@ -12,7 +12,7 @@
     "tools/pr-gate.mjs",
     "tools/glob.mjs",
     ".githooks/**",
-    ".github/workflows/ci.yml"
+    ".github/workflows/**"
   ],
   "kernel": [
     "AGENTS.md",
@@ -33,6 +33,8 @@
     ".nvmrc"
   ],
   "guarded": [
+    "src/core/hash.ts",
+    "src/core/save.ts",
     "tests/fixtures/schema-signature.json"
   ],
   "appendOnly": [
@@ -72,7 +74,8 @@
   ],
   "defaults": {
     "files": [
-      "vite.config.ts"
+      "vite.config.ts",
+      "tsconfig.json"
     ],
     "gameConfigKeys": [
       "renderer",

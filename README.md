@@ -23,6 +23,7 @@ node ../webgamedev-bootstrap/bootstrap.mjs . --reference "Dota 2 x MLBB" --rende
 - **First run** creates the game in place.
 - **Later runs** sync improvements from the bootstrap into files the game hasn't edited. They never touch game-owned files and report conflicts instead of overwriting.
 - **Running it twice** changes nothing.
+- **It never writes over your own files.** A lost or broken `bootstrap.lock.json` stops it, with the way to get the file back; `--force` allows other files in the folder, not over them.
 
 Options: `--renderer canvas|phaser|three`, `--policy public-permissive|public-sharealike|private-personal`,
 `--name`, `--slug`, `--check` (dry run), `--resolved <path|all>`, `--no-install`, `--force`, `--list`.

@@ -11,7 +11,10 @@
 //                         Inputs must depend only on the state (e.g. state.tick),
 //                         so playing 300 + 300 ticks equals playing 600.
 //   invariants(state)     game-specific bounds; return human-readable problems
-//   SOAK                  how long and on which seeds the soak runs
+//                         It must notice a broken state (a tick that is no number).
+//   SOAK                  how long and on which seeds the soak runs: at least 3 seeds and 12,000 ticks
+//   examples()            optional: states that play() does not reach, so that the shape guard has
+//                         seen a record of every list that is saved
 //   SAVE_CODEC, SCHEMA    the save format (see src/sim/state.ts)
 
 import { WORLD } from "../content/units";
@@ -53,6 +56,14 @@ export function play(state: GameState, ticks: number): void {
     }
     sim.step();
   }
+}
+
+/** The log is written at a defeat, which the scripted player avoids: one hero who falls at once. */
+export function examples(): GameState[] {
+  const s = newGame(1);
+  s.hero.hp = 1;
+  for (let i = 0; i < 200 && s.phase === "play"; i++) play(s, 50);
+  return [s];
 }
 
 export function invariants(state: GameState): string[] {

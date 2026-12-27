@@ -32,12 +32,12 @@ function step(name, cmd, args, env = {}) {
 const bin = (name) => join(ROOT, "node_modules/.bin", name);
 
 step("typecheck", bin("tsc"), ["--noEmit"]);
-step("unit + simulation tests", bin("vitest"), ["run"]);
+step("unit + simulation tests", bin("vitest"), ["run", "--allowOnly=false"]);
 step("assets: provenance, licenses, pixel rules", process.execPath, ["tools/assets.mjs", "validate"]);
 step("production build + offline worker", "npm", ["run", "build", "--silent"]);
 if (full) {
-  step("soak (30 game-minutes x 3 seeds, budgets)", bin("vitest"), ["run", "tests/locked/soak.test.ts"], { SOAK: "1" });
-  step("browser tests against the built artifact", bin("playwright"), ["test"]);
+  step("soak (30 game-minutes x 3 seeds, budgets)", bin("vitest"), ["run", "--allowOnly=false", "tests/locked/soak.test.ts"], { SOAK: "1" });
+  step("browser tests against the built artifact", bin("playwright"), ["test", "--forbid-only"]);
 }
 
 console.log(failed ? `\n${failed} step(s) failed` : `\nall checks passed${full ? " (full)" : ""}`);

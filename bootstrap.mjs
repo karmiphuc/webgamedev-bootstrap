@@ -18,8 +18,9 @@
 //   --reference "<game>"   the game being studied (init only)
 //   --check                dry run: report what would change; exit 1 if anything would, 3 on conflicts
 //   --resolved <path|all>  after merging a conflict by hand: accept your version as up to date
+//                          (all: every conflict you have edited since; name a file to keep yours unmerged)
 //   --no-install           skip npm ci / npm install
-//   --force                init into a folder that already has other files
+//   --force                init into a folder that already has other files (never over a file of yours)
 //   --list                 renderers and asset policies
 //
 // Exit codes: 0 done / up to date, 1 error (or --check found pending changes), 3 conflicts.
@@ -52,6 +53,23 @@ const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
 const stable = (v) =>
   Array.isArray(v) ? v.map(stable) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, stable(v[k])])) : v;
 const jsonText = (data) => JSON.stringify(data, null, 2) + "\n";
+const MERGE_MARKS = /^(<{7} |={7}$|>{7} )/m; // merge marks that git leaves behind
+/** What to do when a game has lost its lock file. Never "start over": that would write the example game over the real one. */
+const lockHelp = (dir) =>
+  `Nothing was changed. Get the last good one back from git, then run this again:\n` +
+  `  git log --oneline -- ${LOCK}\n  git checkout <commit> -- ${LOCK}\n` +
+  `If git never had it: make a new game with the same version of the kit in another folder and copy its ${LOCK} to ${dir}.`;
+function readLock(dir) {
+  const text = readFileSync(join(dir, LOCK), "utf8");
+  let lock;
+  try {
+    lock = JSON.parse(text);
+  } catch {
+    die(`${LOCK} cannot be read${MERGE_MARKS.test(text) ? ": it has merge marks (<<<<<<<) in it" : ""}. ${lockHelp(dir)}`);
+  }
+  if (!lock || typeof lock !== "object" || (!("bootstrapCommit" in lock) && !(lock.files && Object.keys(lock.files).length))) die(`${LOCK} does not say which files came from the kit. ${lockHelp(dir)}`);
+  return lock;
+}
 /** Write only when content differs. Returns true if written. */
 function writeIfChanged(file, text) {
   if (existsSync(file) && readFileSync(file, "utf8") === text) return false;
@@ -159,6 +177,16 @@ function init(o) {
   const slug = o.slug ?? slugify(remoteName ?? name);
   if (!/^[a-z0-9][a-z0-9-]{1,60}$/.test(slug)) die(`slug "${slug}" must be lowercase letters, digits and dashes (use --slug)`);
 
+  // --force allows other files in the folder. It never writes over them
+  const PRESERVED = new Set(["README.md", ".gitignore"]);
+  const presetFiles = renderer === "canvas" ? [] : walk(join(PRESETS, renderer)).filter((f) => f !== "preset.json");
+  const over = [...new Set([...walk(TEMPLATE), ...presetFiles, LOCK])].filter((f) => !PRESERVED.has(f) && existsSync(join(target, f)));
+  if (over.length)
+    die(
+      `${over.length} file(s) of yours would be written over: ${over.slice(0, 8).join(", ")}${over.length > 8 ? ", ..." : ""}. Nothing was changed.\n` +
+        "Make the game in an empty folder and move your own files in, or move these away first.",
+    );
+
   // Preserve an existing substantial README; replace a trivial one.
   const readmePath = join(target, "README.md");
   const oldReadme = existsSync(readmePath) ? readFileSync(readmePath, "utf8") : null;
@@ -241,7 +269,7 @@ function init(o) {
 // --------------------------------------------------------------- sync
 function sync(o) {
   const target = o.dir;
-  const lock = readJson(join(target, LOCK));
+  const lock = readLock(target);
   // Only version 1 (create.mjs) wrote bootstrapCommit. Its games lack the adapter the locked tests need, so a sync leaves them red.
   // The key also survives a sync that an older bootstrap.mjs has begun
   if ("bootstrapCommit" in lock)
@@ -259,10 +287,21 @@ function sync(o) {
   const writes = [];
   const incoming = join(target, ".bootstrap/incoming");
 
+  // What each conflicting file looked like when the conflict was reported: "all" must not wave through what nobody has merged
+  const noteFile = join(target, ".bootstrap/conflicts.json");
+  const seen = existsSync(noteFile) ? readJson(noteFile) : {};
   for (const r of o.resolved) {
-    const paths = r === "all" ? [...upstream.keys()] : [r];
-    for (const p of paths) if (upstream.has(p)) lock.files[p] = hashFile(upstream.get(p));
+    if (r !== "all" && !upstream.has(r)) die(`--resolved ${r}: the kit has no such file. Conflicts: ${Object.keys(seen).join(", ") || "none"}`);
+    const paths = r === "all" ? Object.keys(seen).filter((p) => upstream.has(p)) : [r];
+    for (const p of paths) {
+      const local = hashFile(join(target, p));
+      if (local === null) continue; // stays a conflict: a missing file is not a merged one
+      if (MERGE_MARKS.test(readFileSync(join(target, p), "utf8"))) die(`--resolved ${p}: it still has merge marks (<<<<<<<) in it`);
+      if (r === "all" && local === seen[p]) die(`--resolved all: ${p} has not been touched since the conflict was reported. Merge it, or name it to keep yours: --resolved ${p}`);
+      lock.files[p] = hashFile(upstream.get(p));
+    }
   }
+  const unmerged = {};
 
   for (const [f, src] of upstream) {
     const up = hashFile(src);
@@ -277,7 +316,11 @@ function sync(o) {
       report.added.push(f);
       lock.files[f] = up;
     } else if (local === null) {
-      if (cls(f) === "locked") report.conflicts.push(`${f} (locked file deleted locally)`);
+      if (cls(f) === "locked") {
+        writes.push(() => copyFile(src, join(incoming, f)));
+        unmerged[f] = null;
+        report.conflicts.push(`${f} (locked file deleted locally; put it back: .bootstrap/incoming/${f})`);
+      }
       else report.skipped.push(`${f} (deleted locally)`);
     } else if (local === base) {
       writes.push(() => copyFile(src, join(target, f)));
@@ -287,6 +330,7 @@ function sync(o) {
       report.kept.push(f);
     } else {
       writes.push(() => copyFile(src, join(incoming, f)));
+      unmerged[f] = local;
       report.conflicts.push(`${f} (both changed; upstream copy: .bootstrap/incoming/${f})`);
     }
   }
@@ -303,7 +347,9 @@ function sync(o) {
 
   // package.json kernel scripts and pinned dev tools
   const pkgPath = join(target, "package.json");
-  const pkg = readJson(pkgPath);
+  const pkgText = readFileSync(pkgPath, "utf8");
+  const pkg = JSON.parse(pkgText);
+  const indent = /^([ \t]+)"/m.exec(pkgText)?.[1] ?? "  ";
   const upPkg = readJson(join(TEMPLATE, "package.json"));
   lock.package ??= { scripts: {}, devDependencies: {} };
   let pkgChanged = false;
@@ -323,7 +369,7 @@ function sync(o) {
         if (up === undefined) delete lock.package[section][k];
         else lock.package[section][k] = up;
         pkgChanged = true;
-        report.updated.push(`package.json ${section}.${k}`);
+        report.updated.push(`package.json ${section}.${k}${local === undefined && base !== undefined ? " (was missing, put back)" : ""}`);
       } else if (up === base) report.kept.push(`package.json ${section}.${k}`);
       else report.conflicts.push(`package.json ${section}.${k} (yours: ${local}, upstream: ${up})`);
     }
@@ -354,7 +400,9 @@ function sync(o) {
 
   rmSync(incoming, { recursive: true, force: true });
   for (const w of writes) w();
-  if (pkgChanged) writeFileSync(pkgPath, jsonText(pkg));
+  if (Object.keys(unmerged).length) writeIfChanged(noteFile, jsonText(unmerged));
+  else rmSync(noteFile, { force: true });
+  if (pkgChanged) writeFileSync(pkgPath, JSON.stringify(pkg, null, indent) + (pkgText.endsWith("\n") ? "\n" : ""));
   if (needIgnore) writeFileSync(ignorePath, `${ignore.replace(/\n*$/, "\n")}.bootstrap/\n`);
   if (lockChanged) writeFileSync(join(target, LOCK), lockText);
   if (pkgChanged && o.install) run(target, "npm", ["install", "--legacy-peer-deps", "--no-audit", "--no-fund"]);
@@ -363,7 +411,7 @@ function sync(o) {
   if (!pending && !report.conflicts.length) console.log(`sync: up to date (${summary})`);
   else console.log(`\nsync: ${summary}`);
   if (report.conflicts.length) {
-    console.log("Merge each conflict by hand (compare with .bootstrap/incoming/), then run with --resolved <path> (or --resolved all).");
+    console.log("Merge each conflict by hand (compare with .bootstrap/incoming/), then run with --resolved <path> (or --resolved all when every one is merged).");
     process.exit(3);
   }
   if (pending) console.log("Next: npm run check, then commit on a branch and open a PR (locked-file changes need the owner-approved label).");
@@ -372,7 +420,7 @@ function sync(o) {
 // --------------------------------------------------------------- main
 const o = parseArgs(process.argv.slice(2));
 if (o.help) {
-  console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 27).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
+  console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 28).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
 } else if (o.list) {
   console.log(`renderers: ${RENDERERS.join(", ")}`);
   for (const r of RENDERERS.slice(1)) console.log(`  ${r}: ${readJson(join(PRESETS, r, "preset.json")).description}`);
@@ -380,6 +428,8 @@ if (o.help) {
 } else if (existsSync(join(o.dir, LOCK))) {
   if (o.renderer || o.policy || o.reference || o.name || o.slug) console.log("note: --name/--slug/--renderer/--policy/--reference only apply at init; this game already exists, so syncing.");
   sync(o);
+} else if (existsSync(join(o.dir, "bootstrap.manifest.json"))) {
+  die(`${o.dir} is already a game made with this kit, but its ${LOCK} is missing. ${lockHelp(o.dir)}`);
 } else {
   if (o.check) die(`${o.dir} has no ${LOCK}; nothing to check (run without --check to bootstrap it)`);
   init(o);

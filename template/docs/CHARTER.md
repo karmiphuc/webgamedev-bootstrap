@@ -12,22 +12,29 @@ Three tiers: **Locked** (enforced by tools; only the owner changes them),
 | Every push passes `npm run check` | `.githooks/pre-push` (installed by `npm ci`), CI `verify` job |
 | No direct pushes to `main`; all work arrives through a pull request that is green on CI and the PR gate | `.githooks/pre-push`, CI `pr-gate` job (make both required checks in GitHub branch protection) |
 | Same seed + same inputs = same game; a save resumes exactly; state stays valid, bounded, finite | `tests/locked/determinism.test.ts`, `tests/locked/soak.test.ts` |
-| Saves never break: the saved shape changes only with a `SCHEMA` bump, a migration and an old-save fixture, and the owner approves the new shape | `tests/locked/saves.test.ts` (shape guard + fixtures); the recorded shape (`tests/fixtures/schema-signature.json`) is owner-guarded; old-save fixtures are append-only |
+| Saves never break: the saved shape changes only with a `SCHEMA` bump, a migration and an old-save fixture, and the owner approves the new shape | `tests/locked/saves.test.ts` (shape guard + fixtures); the recorded shape (`tests/fixtures/schema-signature.json`) is owner-guarded; old-save fixtures are append-only. A saved list that no test has seen filled is refused, because nobody would notice its records change |
 | The built game boots cleanly, fits phone/tablet/desktop, matches the Node simulation, keeps progress, works offline | `tests/e2e/locked.spec.ts` |
-| Any visual change ships with a reviewed evidence record: `docs/evidence/<version>/REVIEW.md` with linked captures and a filled `## Verdict` | `tools/pr-gate.mjs` (paths listed under `visual` in `bootstrap.manifest.json`) |
-| Locked and guarded files change only with the owner's `owner-approved` label on the PR | `tools/pr-gate.mjs` (lists in `bootstrap.manifest.json`; list and script are taken from `main`, so a PR cannot unlock itself) |
+| Any visual change ships with a reviewed evidence record: `docs/evidence/<version>/REVIEW.md` with a capture that is new in this PR and a `## Verdict` of its own that accepts | `tools/pr-gate.mjs` (paths listed under `visual` in `bootstrap.manifest.json`) |
+| Locked and guarded files change only with the owner's `owner-approved` label on the PR | `tools/pr-gate.mjs` (lists in `bootstrap.manifest.json`; list and script are taken from `main`, so editing them in a PR does not unlock it). Also locked: the kit's scripts in `package.json` with their `pre` and `post`, all of `.github/workflows/`, and `src/core/hash.ts` and `save.ts`, which the locked tests rely on |
 
 Never: skip, disable, delete or weaken a test to get green; push with `--no-verify`; add the
 `owner-approved` label yourself; run `schema:accept` to paper over an unbumped shape change
 (it refuses anyway).
 
-Known limit: GitHub runs `.github/workflows/ci.yml` as the PR has it. A PR that rewrites the
-`pr-gate` job there can still avoid the gate, so look at every change to that file yourself.
+Known limits, so that nobody trusts the gate with more than it can do:
+
+- GitHub runs `.github/workflows/ci.yml` as the PR has it. A PR that rewrites the `pr-gate` job
+  there can still avoid the gate, so look at every change to that folder yourself.
+- The gate sees that a review has a new picture and words of its own. It cannot see whether
+  anybody looked.
+- `src/sim/testkit.ts` belongs to the game and steers the locked tests. They refuse an
+  `invariants` that never complains and a soak that is too short, but not every weak player script.
 
 **Contracts the game keeps** (the locked tests depend on them; everything behind them is open):
 
 - `src/sim/testkit.ts` exports `createGame`, `advance`, `play`, `invariants`, `SOAK`,
-  `prepareSoak`, `SAVE_CODEC`, `SCHEMA` with the meanings documented in that file.
+  `prepareSoak`, `SAVE_CODEC`, `SCHEMA` (and, when needed, `examples`) with the meanings
+  documented in that file.
 - `window.__game` exposes `ready`, `step(n) → hash`, `hash()`, `state().tick`, `save()`,
   `diagnostics().lifetimeResources` and `diagnostics().errors`.
 - URL options `?seed=<CODE>`, `?paused`, `?new`; the game view element has
@@ -35,8 +42,8 @@ Known limit: GitHub runs `.github/workflows/ci.yml` as the PR has it. A PR that 
 
 ## 2. Defaults: change with a decision record
 
-Change any of these when it serves the game, and add `docs/decisions/NNNN-<topic>.md`
-(copy `TEMPLATE.md`) in the same PR. The PR gate checks this for the starred items.
+Change any of these when it serves the game, and add a new `docs/decisions/NNNN-<topic>.md`
+(copy `TEMPLATE.md`, say why in your own words) in the same PR. The PR gate checks this for the starred items.
 
 - ★ Stack and pinned versions (`package.json` dependencies), `tsconfig.json`, `vite.config.ts`
 - ★ Renderer (`canvas` / `phaser` / `three` / your own behind `src/render/types.ts`)
@@ -70,4 +77,5 @@ Two light obligations:
 `node <bootstrap>/bootstrap.mjs .` is idempotent. It updates kernel and locked files that this
 game has not edited, never touches game-owned files, and lists conflicts for a human or agent to
 merge (upstream copies go to `.bootstrap/incoming/`). Running it twice changes nothing.
+Keep `bootstrap.lock.json` in git: without it a sync stops and says how to get it back.
 Sync PRs that touch locked files need the `owner-approved` label like any other change.

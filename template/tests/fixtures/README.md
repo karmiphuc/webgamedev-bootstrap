@@ -1,6 +1,6 @@
 # Save fixtures
 
-Every file here is a save in an OLD schema. `tests/sim/content-and-saves.test.ts`
+Every file here is a save in an OLD schema. `tests/locked/saves.test.ts`
 loads each one through the migration chain and keeps playing it.
 
 - When you bump `SCHEMA` in `src/sim/state.ts`, first export a save from the
