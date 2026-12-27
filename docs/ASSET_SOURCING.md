@@ -15,10 +15,56 @@ actually found in `public/assets/provenance.json`.
 | Quaternius, KayKit (Kay Lousberg) | low-poly 3D characters, environments | CC0 (verify per pack) | good fit for the `three` preset |
 | Poly Pizza | low-poly 3D models | mixed CC0 / CC-BY | attribution string per model |
 | ambientCG | PBR textures, HDRIs | CC0 | Emberfall used a texture dependency from it |
+| [Patina](https://github.com/Kim2091/patina-toolset) | tiling PBR textures drawn from text recipes, no scans and no diffusion | your own render: `project-original` | **first choice for close-up 3D surfaces on a Windows or Linux PC with a graphics card**; see "Patina or a scan?" |
 | Lospec | palettes, pixel tutorials | palettes free to use | pick a palette before recolouring packs |
 | Freesound | SFX recordings | mixed CC0 / CC-BY / CC-BY-NC | NC is not allowed under public policies |
 | Google Fonts | UI fonts | OFL-1.1 / Apache-2.0 | bundle the font file for offline play |
 | Original game files, mods, rips | reference look | proprietary | never in a public repo; `private-personal` only, with recorded terms |
+
+## Patina or a scan?
+
+Only for 3D games whose camera comes close to walls, floors and props. In pixel art, or under the
+`three` preset's high camera, neither pays off: the detail disappears and it clashes with the sprites.
+
+| Your machine | Start with |
+| --- | --- |
+| **Windows or Linux PC with a graphics card** | **Patina.** Copy the nearest ready-made recipe and change it. Take a scan when one already fits as it is, for loose ground such as gravel, or when a few rounds do not get there |
+| Mac | a CC0 scan (Poly Haven, ambientCG). Patina needs Vulkan and does not run on macOS |
+| Cloud session or PC without a graphics card | a CC0 scan. Patina runs on the processor on Linux, but one 1024 surface takes 15 to 35 s |
+
+Why Patina first where it runs: the look is yours to change (size, colour, wear, seed are lines of text
+with sliders), the surface has no licence to track, and its page shows a change while you make it.
+
+What was measured (Patina 1.0.2, December 2026, on 4 processor cores **without a graphics card**):
+- Blind judges preferred Patina to hand-written numpy for a brick wall, and numpy for gravel.
+- Remaking two scanned metals for AnyMechs took an agent 22 minutes and 327k tokens. Close up the result
+  tied with the scans in 6 of 12 comparisons and was slightly behind in the other 6. So do not remake a
+  scan that already does the job.
+- Speed on a real graphics card has not been measured by us. The author reports 5 to 8 s for a 2K export
+  on an RTX 5080.
+- To see and time it on your own PC, without knowing which is which: [labs/patina-blind](../labs/patina-blind/README.md).
+
+Set up once, beside the game and not inside it (needs git and [uv](https://docs.astral.sh/uv/)):
+
+```sh
+git clone --branch v1.0.2 https://github.com/Kim2091/patina-toolset
+cd patina-toolset
+uv sync
+uv run patina guide                                                # read this first
+uv run patina gui GAME/art/textures/wall.pat --device gpu          # live page with sliders
+uv run patina export GAME/art/textures/wall.pat --device gpu --profile png --size 1024 --normal gl -o OUT
+```
+
+`--device gpu` stops with an error when it finds no graphics card, instead of going on slowly without one.
+
+Bringing the result into a game:
+- Keep the `.pat` in the game's repository, for example in `art/textures/`: it is the source. A recipe
+  copied from Patina's `presets/` stays under Apache 2.0, so keep Patina's licence and NOTICE beside it.
+- Pack occlusion, roughness and metal into one picture and save all maps as WebP. A 1024 surface was then
+  about 1.25 MB, the same as a scan, against 20 MB for the whole game (`budgets.assetBytes`).
+- Provenance: `license` `project-original`, `source` the Patina repository, `modifications` the recipe's
+  path and Patina's version.
+- Patina works out occlusion itself and takes none of yours; for rough ground it came out too light.
 
 ## Licence → policy quick map
 
