@@ -242,6 +242,15 @@ function init(o) {
 function sync(o) {
   const target = o.dir;
   const lock = readJson(join(target, LOCK));
+  // Only version 1 (create.mjs) wrote bootstrapCommit. Its games lack the adapter the locked tests need, so a sync leaves them red.
+  // The key also survives a sync that an older bootstrap.mjs has begun
+  if ("bootstrapCommit" in lock)
+    die(
+      `${target} was made with version 1 of the kit, which cannot be updated by a sync. Nothing was changed.\n` +
+        "Make a new game with this kit beside it and move your own files over (src/content, src/sim, src/render, src/ui, public/assets, docs), " +
+        "then write src/sim/testkit.ts for your rules.\n" +
+        "If an earlier sync has already deleted vite.config.ts or src/app/audio.ts, git still has them: git checkout <commit before the sync> -- <file>.",
+    );
   lock.files ??= {};
   const manifest = templateManifest();
   const cls = classify(manifest);
@@ -284,7 +293,8 @@ function sync(o) {
   for (const f of Object.keys(lock.files)) {
     if (upstream.has(f)) continue;
     const local = hashFile(join(target, f));
-    if (local !== null && local === lock.files[f]) {
+    if (local !== null && cls(f) === "game") report.skipped.push(`${f} (game-owned from now on; yours stays)`); // moved to the game's list, not removed
+    else if (local !== null && local === lock.files[f]) {
       writes.push(() => rmSync(join(target, f)));
       report.removed.push(f);
     } else if (local !== null) report.skipped.push(`${f} (removed upstream; your edited copy is now game-owned)`);
