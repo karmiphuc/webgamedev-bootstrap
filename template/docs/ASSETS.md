@@ -61,9 +61,9 @@ On a Windows or Linux PC with a graphics card, try [Patina](https://github.com/K
 first; on a Mac, or without a graphics card, start with a CC0 scan (Poly Haven, ambientCG). Not for pixel
 art or a high camera. The `use-patina` skill has the steps. The game never depends on Patina.
 
-### Pixel buildings and props without a pack
+### Optional: the sprite-stack look
 
-For a new top-down or 3/4 game, [Susuki](https://github.com/Baylel-Games/susuki) models can be written in code and
+Only when the owner asks for this style. In a new top-down or 3/4 game, [Susuki](https://github.com/Baylel-Games/susuki) models can be written in code and
 baked into sprites from any angle. Not for mixing into an approved look. The `use-susuki` skill has the steps. The
 game never depends on Susuki.
 

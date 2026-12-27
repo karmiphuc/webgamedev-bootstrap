@@ -28,7 +28,7 @@ asset you add. Keep captures in `reference/` (git-ignored).
 | Side-view pixel crew/ship (Pixel Piracy) | authored or generated source → hard-edge quantise → per-pose atlases with hand anchors | `phaser` or `canvas` | Pirate: generated source converted to hard-edge cells, weapons as separate layers with grip points |
 | Isometric ARPG (Diablo II) | rigged 3D models rendered to directional sprite atlases with a fixed camera | `three` (billboards) or `canvas` | Emberfall: Blender + three.js bake, 8/16 facings, fixed root/scale/light, trimmed but never resized |
 | Tactical portraits/layers (Battle Brothers) | layered paper-doll PNGs with anchors | `canvas` | Ashen: separate worn layer vs inventory icon; preserve original perspective |
-| Top-down or 3/4 village, no pack to match | voxel models written in code, baked to sprites with Susuki (§3.6) | `canvas` or `phaser` | Shinobi Hollow prototype: 13 models in one session, from keep to paper lantern |
+| Optional, only when the owner asks for it: sprite-stack look, top-down or 3/4 | voxel models written in code, baked to sprites with Susuki (§3.6) | `canvas` or `phaser` | Shinobi Hollow prototype: 13 models in one session, from keep to paper lantern |
 | 3D MOBA / action (Dota, MLBB) | low-poly CC0 GLB models (Quaternius, KayKit, Kenney 3D) or billboards to start | `three` | start with billboards for gameplay; swap to GLB once the loop is fun |
 
 ## 3. Pipelines in detail
@@ -72,7 +72,8 @@ asset you add. Keep captures in `reference/` (git-ignored).
 ### 3.6 Sprite stacks: voxel models in code (Susuki)
 - An object is a stack of flat slices drawn in code. It turns and takes light like 3D and still reads as pixel art.
   The `use-susuki` skill bakes such models into ordinary sprites; the game never needs the engine.
-- Take it as the art direction of a **new** game, or for a full replacement. It does not mix with an existing pack.
+- **An option, never the default.** The reference game decides the look; take this one only when the owner asks for it.
+- It suits a **new** game, or a full replacement. It does not mix with an existing pack.
 - The engine itself (Rust, WebGPU) gives a turning camera, wind and night lamps, and takes the game off this kit.
 
 ### 3.7 Buildings painted in code (DEEPHOLD)

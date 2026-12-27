@@ -1,6 +1,6 @@
 ---
 name: use-susuki
-description: Model buildings, trees and props as voxels in code with Susuki, a separate optional toolset, and bake them into sprites from any angle for this game. Use for 2D games with a top-down or 3/4 camera that want rich, turnable pixel art without a sprite pack, or when the owner asks for the sprite-stack look. The game never depends on it.
+description: Model buildings, trees and props as voxels in code with Susuki, a separate optional toolset, and bake them into sprites from any angle for this game. Only when the owner asks for this look (sprite stacks, voxel pixel art, Susuki). Never the default, and not a reason to change a game's art direction. The game never depends on it.
 ---
 
 # Use Susuki (optional)
@@ -8,6 +8,9 @@ description: Model buildings, trees and props as voxels in code with Susuki, a s
 [Susuki](https://github.com/Baylel-Games/susuki) (MIT) is a pixel-art engine in which an object is a stack of flat
 slices, so it can be turned and lit like 3D while every pixel stays hand-placed. The art is code: an agent writes it,
 looks at the picture and corrects it.
+
+**One possible style, not the goal.** The game's own reference and brief decide the look. If the owner has not asked for
+this one, go on without it. At most name it once as an idea while the art direction is still open.
 
 ## 1. Which way?
 
