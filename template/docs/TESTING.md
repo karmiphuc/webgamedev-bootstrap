@@ -47,6 +47,8 @@ Browser tests: `tests/e2e/locked.spec.ts` (LOCKED contract) + your own specs (e.
 
 ## Before you trust a check
 
+Green means "I found nothing". It does not mean "I looked". Before you believe a new check:
+
 1. **Plant the fault** it is meant to catch and see it turn red. Read the message: a crash on the
    way to the check proves nothing. Then take the fault out again.
 2. **Let it say what it left out.** A loop that skips rows, scenes or viewports prints how many.
