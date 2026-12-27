@@ -45,6 +45,19 @@ Browser tests: `tests/e2e/locked.spec.ts` (LOCKED contract) + your own specs (e.
 | A UI flow | one Playwright test using roles/labels (`getByRole`) |
 | A visual feature | an evidence scene in `tests/e2e/evidence.spec.ts` |
 
+## Before you trust a check
+
+Green means "I found nothing". It does not mean "I looked". Before you believe a new check:
+
+1. **Plant the fault** it is meant to catch and see it turn red. Read the message: a crash on the
+   way to the check proves nothing. Then take the fault out again.
+2. **Let it say what it left out.** A loop that skips rows, scenes or viewports prints how many.
+3. **Take silence for a failure.** Only exit code 0 is a pass. In `cmd | tail` the code is that of
+   `tail`; use `set -o pipefail` or run the command by itself.
+4. **Call the game's own code.** A test with its own copy of a rule or a position proves the copy.
+5. **Before rebuilding something that works,** record its output (`g.hash()`, positions, captures)
+   and compare afterwards.
+
 ## Debug API (`window.__game`)
 
 `state()`, `hash()`, `step(n)`, `command(cmd)`, `pause(bool)`, `render()`, `toScreen(x, y)`,
