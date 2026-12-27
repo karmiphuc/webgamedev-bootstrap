@@ -57,7 +57,13 @@ asset you add. Keep captures in `reference/` (git-ignored).
 - Use generation for backdrops, portraits and concept sheets first; characters that animate need
   consistent frames, which generation is poor at.
 
-### 3.4 Godot / Unity / itch.io sources
+### 3.4 Realistic surfaces for a close 3D camera
+- On a Windows or Linux PC with a graphics card start with Patina, elsewhere with a CC0 scan. When, why
+  and how: [ASSET_SOURCING.md](ASSET_SOURCING.md), "Patina or a scan?".
+- Look at the surface in the game before you refine it. AnyMechs paints its mechs in the shader: with plain
+  flat colour instead of its scans, nobody could tell the whole mech apart.
+
+### 3.5 Godot / Unity / itch.io sources
 - Engine asset stores and itch.io pages host many licences. The licence is per asset: read it on
   the author's page or in the bundled LICENSE. Export to PNG/GLB/OGG; no engine files at runtime.
 - Godot `.tres`/`.tscn` animation data does not transfer; re-express frame timings in your atlas JSON.

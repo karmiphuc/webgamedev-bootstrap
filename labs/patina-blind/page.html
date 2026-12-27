@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Blind test</title>
+<link rel="icon" href="data:,">
+<style>
+  body { margin: 0; background: #15181b; color: #e9e6df; font: 17px/1.5 system-ui, sans-serif; }
+  main { max-width: 1810px; margin: auto; padding: 12px 16px; }
+  img { display: block; width: 100%; max-height: calc(100vh - 170px); object-fit: contain; }
+  .row { display: flex; gap: 12px; justify-content: center; margin: 14px 0 6px; flex-wrap: wrap; }
+  button { font: inherit; min-width: 170px; padding: 11px 18px; border: 1px solid #59616a; border-radius: 6px; background: #262b30; color: inherit; cursor: pointer; }
+  button:hover, button:focus-visible { background: #3a424a; outline: 2px solid #cefa57; }
+  p { margin: 6px 0; text-align: center; }
+  pre { white-space: pre-wrap; font: 15px/1.5 ui-monospace, monospace; max-width: 900px; margin: 20px auto; }
+</style>
+<main>
+  <p id="ask">&nbsp;</p>
+  <img id="pair" alt="Two pictures, left and right">
+  <div class="row">
+    <button data-v="L">Left (←)</button><button data-v="T">Cannot tell (↓)</button><button data-v="R">Right (→)</button>
+  </div>
+  <p id="at" aria-live="polite"></p>
+  <pre id="end" hidden></pre>
+</main>
+<script>
+  const $ = (s) => document.querySelector(s);
+  let now, busy = true;
+  async function next(vote) {
+    busy = true;
+    const r = await fetch("vote", { method: "POST", body: JSON.stringify(vote ? { n: now, vote } : {}) });
+    const s = await r.json();
+    if (s.result) {
+      for (const e of document.querySelectorAll("#ask, #pair, .row, #at")) e.remove();
+      $("#end").hidden = false;
+      $("#end").textContent = s.result;
+      return;
+    }
+    now = s.n;
+    $("#ask").textContent = s.ask;
+    $("#pair").src = `trials/${String(s.n).padStart(2, "0")}.png`;
+    await $("#pair").decode().catch(() => {});
+    $("#at").textContent = `${s.done + 1} of ${s.of}`;
+    busy = false;
+  }
+  for (const b of document.querySelectorAll("button")) b.onclick = () => busy || next(b.dataset.v);
+  addEventListener("keydown", (e) => {
+    const v = { ArrowLeft: "L", ArrowDown: "T", ArrowRight: "R" }[e.key];
+    if (v && !busy && !e.repeat) { e.preventDefault(); next(v); }
+  });
+  next();
+</script>
+</html>
