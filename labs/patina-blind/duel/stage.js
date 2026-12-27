@@ -94,10 +94,11 @@ window.shoot = async view => {
   }
   await new Promise(requestAnimationFrame)
   render(camera)
-  // A graphics driver can fail in silence. The object and the floor always differ, so one flat colour means that nothing was drawn.
+  // A graphics driver can fail in silence. A whole object always differs from the floor; a close-up may truly be one flat colour, but not black.
   stamp.drawImage(renderer.domElement, 0, 0, 32, 32)
   const tones = stamp.getImageData(0, 0, 32, 32).data.filter((_, i) => i % 4 === 1)
-  if (Math.max(...tones) - Math.min(...tones) < 12) throw new Error('The picture is blank: the browser drew nothing with ' + backend)
+  const high = Math.max(...tones), low = Math.min(...tones)
+  if (view.up === undefined ? high - low < 12 : high === 0) throw new Error('The picture is blank: the browser drew nothing with ' + backend)
   return renderer.domElement.toDataURL('image/png')
 }
 window.ready = true
