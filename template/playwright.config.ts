@@ -14,6 +14,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   fullyParallel: false,
   workers: 1,
+  forbidOnly: !!process.env.CI, // a forgotten test.only would skip the locked tests and still be green
   retries: 0, // a flaky browser test is a bug to fix, not to retry
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   snapshotPathTemplate: "tests/e2e/__screenshots__/{testFilePath}/{arg}-{projectName}{ext}",

@@ -109,7 +109,10 @@ three hashes per file (game, lock baseline, upstream):
 | same | changed | update file, move baseline |
 | changed | same | keep the game's edit |
 | changed | changed | conflict: upstream copy to `.bootstrap/incoming/`, exit 3, `--resolved` after merging |
-| missing | — | locked: conflict; kernel: respect the deletion |
+| missing | — | locked: conflict, with a copy to put back; kernel: respect the deletion |
+
+A lock file that is missing or cannot be read stops the run. Starting over would write the example
+game over the real one, which is what `--force` did until an outside tester tried it.
 
 Game-owned files are never synced. Writes happen only when content differs, and the lock is
 written with sorted keys and no timestamps. Running sync twice is therefore a no-op, which the

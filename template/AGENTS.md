@@ -64,6 +64,7 @@ docs/          brief, fidelity, art direction, assets, testing, decisions, evide
    Add a validator rule whenever a data mistake slips through.
 5. **Save shape change = migration + fixture.** Bump `SCHEMA`, add `MIGRATIONS[old]`, commit an
    exported old save in `tests/fixtures/`, then `npm run schema:accept`. The shape guard fails otherwise.
+   A saved list that `play()` never fills belongs in `examples()` of `src/sim/testkit.ts`.
 6. **Everything is bounded.** Every array in state, queue, cache, log and effect list has a cap.
    Every listener, timer, observer and GPU resource is owned by a `Lifetime`.
 7. **Pixel art: integer scale, no smoothing, one style.** Never fractional-scale sprites. Never mix

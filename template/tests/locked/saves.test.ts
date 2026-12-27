@@ -7,8 +7,9 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import config from "../../game.config.json" with { type: "json" };
 import { MemoryStore, SaveSlot, decodeSave, encodeSave } from "../../src/core/save";
+import * as testkit from "../../src/sim/testkit";
 import { SAVE_CODEC, SCHEMA, createGame, invariants, play, type GameState } from "../../src/sim/testkit";
-import { merge, shapeOf } from "./shape";
+import { merge, sameButFilled, shapeOf, unseen } from "./shape";
 
 const FIXTURES = new URL("../fixtures/", import.meta.url);
 const SIGNATURE = new URL("../fixtures/schema-signature.json", import.meta.url);
@@ -21,6 +22,12 @@ function currentSignature() {
       play(s, 500);
       sig = merge(sig, shapeOf(s));
     }
+  }
+  // States the scripted player does not reach: a defeat, a late boss, a full inventory
+  const { examples } = testkit as { examples?: () => GameState[] };
+  for (const s of examples?.() ?? []) {
+    expect(invariants(s), "testkit.examples() must return valid states").toEqual([]);
+    sig = merge(sig, shapeOf(s));
   }
   return sig;
 }
@@ -48,10 +55,22 @@ describe("locked: saves", () => {
 
   it("save shape changes only together with a SCHEMA bump (shape guard)", () => {
     const sig = currentSignature();
+    expect(
+      unseen(sig),
+      "These lists stayed empty while the test played, so nobody would see their records change. " +
+        "Let play() fill them, or return a state in which they are filled from examples() in src/sim/testkit.ts.",
+    ).toEqual([]);
     const accept = process.env.ACCEPT_SCHEMA === "1";
     const recorded = existsSync(SIGNATURE) ? JSON.parse(readFileSync(SIGNATURE, "utf8")) : null;
     if (!recorded || (accept && SCHEMA > recorded.schema)) {
       if (!accept) throw new Error("no recorded save shape: run `npm run schema:accept`");
+      writeFileSync(SIGNATURE, JSON.stringify({ schema: SCHEMA, signature: sig }, null, 2) + "\n");
+      return;
+    }
+    // Recorded before this test looked for empty lists: only those may be filled in, everything else must be as it was
+    if (SCHEMA === recorded.schema && unseen(recorded.signature).length && sameButFilled(recorded.signature, sig)) {
+      if (!accept)
+        throw new Error(`the recorded save shape has never seen a record of ${unseen(recorded.signature).join(", ")}: run \`npm run schema:accept\` to complete it (no SCHEMA bump needed)`);
       writeFileSync(SIGNATURE, JSON.stringify({ schema: SCHEMA, signature: sig }, null, 2) + "\n");
       return;
     }

@@ -30,7 +30,12 @@
     },
     "kills": "number",
     "log": {
-      "[]": []
+      "[]": [
+        {
+          "text": "string",
+          "tick": "number"
+        }
+      ]
     },
     "nextId": "number",
     "phase": "string",

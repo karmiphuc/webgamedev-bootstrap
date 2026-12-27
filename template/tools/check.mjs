@@ -4,6 +4,7 @@
 //   npm run check         fast gate (~10-30 s): types, content + sim tests,
 //                         asset provenance/pixel rules, production build
 //   npm run check:full    + 30-minute soak with budgets, + browser tests
+//   --hooks               only put the push hook in place (npm ci does this)
 //
 // Prints PASS/FAIL per step and exits non-zero on any failure.
 
@@ -12,6 +13,15 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+// The push hook. Also when `git init` came after the install; never in a repository around the game
+{
+  const git = (...a) => spawnSync("git", a, { cwd: ROOT, encoding: "utf8" });
+  const top = git("rev-parse", "--show-cdup");
+  if (top.status === 0 && top.stdout.trim() === "" && !git("config", "core.hooksPath").stdout.trim()) git("config", "core.hooksPath", ".githooks");
+}
+if (process.argv.includes("--hooks")) process.exit(0);
+
 const full = process.argv.includes("--full");
 let failed = 0;
 
@@ -32,12 +42,12 @@ function step(name, cmd, args, env = {}) {
 const bin = (name) => join(ROOT, "node_modules/.bin", name);
 
 step("typecheck", bin("tsc"), ["--noEmit"]);
-step("unit + simulation tests", bin("vitest"), ["run"]);
+step("unit + simulation tests", bin("vitest"), ["run", "--allowOnly=false"]);
 step("assets: provenance, licenses, pixel rules", process.execPath, ["tools/assets.mjs", "validate"]);
 step("production build + offline worker", "npm", ["run", "build", "--silent"]);
 if (full) {
-  step("soak (30 game-minutes x 3 seeds, budgets)", bin("vitest"), ["run", "tests/locked/soak.test.ts"], { SOAK: "1" });
-  step("browser tests against the built artifact", bin("playwright"), ["test"]);
+  step("soak (30 game-minutes x 3 seeds, budgets)", bin("vitest"), ["run", "--allowOnly=false", "tests/locked/soak.test.ts"], { SOAK: "1" });
+  step("browser tests against the built artifact", bin("playwright"), ["test", "--forbid-only"]);
 }
 
 console.log(failed ? `\n${failed} step(s) failed` : `\nall checks passed${full ? " (full)" : ""}`);

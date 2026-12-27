@@ -1,4 +1,4 @@
-<!-- An approved, published post (karmiphuc/code-sculpted-armies, docs/devblog), kept as an example of level and shape. Do not reuse its images, jokes, title pattern or sentences. Its eight parts are one way to do it, not a form to fill in. The picture and two links are left out here. -->
+<!-- An approved, published post (karmiphuc/code-sculpted-armies, docs/devblog), kept as an example of level and shape. Do not reuse its images, jokes, title pattern or sentences. Its parts and headings are one way to do it, not a form to fill in: do not take over the headings. It also stacks comparisons (egg, raisins, soda, a sleeping guard); a better post would have kept one. The picture and two links are left out here. -->
 
 # The check said clean
 

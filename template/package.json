@@ -21,7 +21,7 @@
     "assets": "node tools/assets.mjs",
     "schema:accept": "ACCEPT_SCHEMA=1 vitest run tests/locked/saves.test.ts",
     "pr-gate": "node tools/pr-gate.mjs",
-    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true"
+    "prepare": "node tools/check.mjs --hooks"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

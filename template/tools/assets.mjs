@@ -137,6 +137,12 @@ function validate() {
     if (!owner.has(file)) err(`${file} is not covered by any provenance pack`);
   }
 
+  // Media ships from public/assets, where each file has a source and a licence. Anywhere else nobody would ask
+  const MEDIA = /\.(png|jpe?g|webp|gif|avif|svg|ico|bmp|mp3|ogg|wav|m4a|flac|opus|mp4|webm|ttf|otf|woff2?|glb|gltf|fbx|obj|ktx2|hdr)$/i;
+  for (const dir of ["public", "src"])
+    for (const f of walk(join(ROOT, dir)))
+      if (MEDIA.test(f) && !f.startsWith(ASSETS + sep)) err(`${posix(relative(ROOT, f))} ships without a source and a licence: move it to public/assets and register it (npm run assets -- add)`);
+
   const total = runtimeFiles().reduce((n, f) => n + statSync(join(ASSETS, f)).size, 0);
   if (total > config.budgets.assetBytes) err(`assets total ${total} bytes > budget ${config.budgets.assetBytes}`);
   if (placeholders) warn(`${placeholders} placeholder pack(s) still shipped`);
