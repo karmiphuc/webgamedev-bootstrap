@@ -59,3 +59,22 @@ These show the gates working on real defects, not hypothetical ones:
 3. **Canvas overflowed the stage** after the HUD was inserted. Spotted while reviewing the golden image; the smoke test was then tightened to fail on it (verified failing on the old code).
 4. **Phaser measured the stage before the HUD existed** (same class). Caught by the tightened smoke test; fixed by creating the renderer after the HUD.
 5. **The three.js camera cropped the field on portrait phones**, so taps missed. Caught by the phone e2e project; the camera now fits the playfield for any aspect ratio.
+
+## Checks that said "clean" and were wrong (Code-Sculpted Armies)
+
+Added on 2026-12-27 from `karmiphuc/code-sculpted-armies`, a kit that models soldiers and their
+equipment in plain JavaScript and films them in 53 scenes. The story is told in its devblog,
+[The check said clean](https://github.com/karmiphuc/code-sculpted-armies/blob/main/docs/devblog/2026-12-27-the-check-said-clean.md).
+These are guidance; the last column says where the kit already holds them.
+
+| What happened | Lesson | Where it lives here |
+| --- | --- | --- |
+| The contact check called everything clean. It had played 14 of 53 scenes, and in two it skipped, men ran inside each other | A check says what it left out. "14 clean, 39 not played" cannot be misread | TESTING.md "Before you trust a check" |
+| Film and check each worked out who stands where. The check measured a man 116 cm from his place in the film | Check and game run the same code. A copy proves only the copy | `src/sim` boundary; browser hash against Node hash |
+| A check that died without a word counted as passed | Only exit code 0 is a pass, never "no complaints found" | `tools/check.mjs` (`status === 0`) |
+| `NaN` was lost while looking for the largest difference | Refuse numbers that are not finite before comparing them | `stableStringify` throws; checked on 2026-12-27 by planting `NaN` in the hero's place |
+| A test printed `exit 0` under a refusal: the zero belonged to `tail`, at the end of the pipe | Take the exit code from the program itself, or set `pipefail` | TESTING.md "Before you trust a check" |
+| Of the first 25 faults planted on purpose, five slipped through | Plant the fault, see it caught, keep it as a test | `scripts/selftest.mjs` parts B to D; TESTING.md |
+| A planted fault crashed the program before the check was reached, and first looked like a catch | It has to fail for the right reason: read the message, not only the colour | TESTING.md "Before you trust a check" |
+| The staging code was rebuilt. A recording of the old output showed one man 65 m out of place | Record the old output before rebuilding, then compare number by number | TESTING.md "Before you trust a check" |
+| Hands missed wheels and handles that had been moved after the pose was set | Mark the grip in the line that draws the handle, and let the hand follow the mark | no example in the template: it has no held objects |

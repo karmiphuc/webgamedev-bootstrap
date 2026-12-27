@@ -47,5 +47,7 @@ and that the browser runs the *same* simulation as Node (state hash comparison).
 - Native dialogs are a test failure (`alert/confirm/prompt` would block the loop).
 - Layout assertions are geometric (canvas within stage, below HUD, no horizontal scroll), so they
   catch stale-size bugs on every viewport. Two such bugs were caught while building this.
+- Planted faults: `scripts/selftest.mjs` breaks a generated game on purpose and expects each gate to
+  refuse it. How to do the same for a new check: `template/docs/TESTING.md` "Before you trust a check".
 - Failure injection: storage quota errors and corrupted saves are tested, not assumed.
 - Budgets live in `game.config.json` so they are visible and changed deliberately.
