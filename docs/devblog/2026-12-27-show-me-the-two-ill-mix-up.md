@@ -26,13 +26,15 @@ This is the part I want to bring back to the starter kit. We already ask for pic
 
 Here are two soldiers from the same study, an iron monk and a samurai. Each had several possible faces. These are the second choices for their roles.
 
-Cover the right column. Look at the first two columns, first at the top, then in the middle. Where would you point to tell the two men apart?
+Cover the right half. Look at the two men on the left, first from the front and then in clay. Where would you point to tell them apart?
 
-![Three columns show Iron monk II, Samurai II at the first checkpoint and the revised Samurai II. The rows show colour, bare clay at a turn and the side view.](iron-monk-and-samurai.jpg)
+![Iron monk II and Samurai II at the first checkpoint on the left, then both men after revision on the right. Each pair appears from the front, in clay at a turn and in profile.](iron-monk-and-samurai.jpg)
 
-Now uncover the last column. Follow the line down from the cheek to the chin in the middle row. Then look at the shape of the mouth from the side.
+*We kept the camera, pose and light the same for each row. Both men on the left came from the first checkpoint. Both on the right came from the next one.*
 
-The first column stayed. The second was the samurai we had. The third is the one we kept. He still has his little knot of hair. That was never the difficult bit.
+Now uncover the right half. Look at the iron monk’s ear in the middle row. Then follow the line down from the samurai’s cheek to his chin. Look at where his mouth sits in profile.
+
+Both heads changed. The samurai still has his little knot of hair. That was never the difficult bit.
 
 ## How did those two get picked?
 
