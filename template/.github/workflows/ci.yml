@@ -30,7 +30,17 @@ jobs:
       - name: Check this PR against the charter
         env:
           PR_LABELS: ${{ toJson(github.event.pull_request.labels.*.name) }}
-        run: node tools/pr-gate.mjs --base "${{ github.event.pull_request.base.sha }}" --head "${{ github.event.pull_request.head.sha }}"
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # The base branch's gate judges the PR, not the copy the PR brings along.
+          # Only the first PR of a new game has to use its own.
+          gate=.
+          if git cat-file -e "$BASE:tools/pr-gate.mjs" 2>/dev/null; then
+            git worktree add --quiet --detach "$RUNNER_TEMP/base" "$BASE"
+            gate="$RUNNER_TEMP/base"
+          fi
+          node "$gate/tools/pr-gate.mjs" --base "$BASE" --head "$HEAD"
 
   verify:
     name: Check, soak and browser tests

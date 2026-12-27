@@ -52,7 +52,7 @@ Every game carries `docs/CHARTER.md` with three tiers:
 | Visual guidance | ART_DIRECTION with measured-reference table, style gate, animation rules, review checklist; `npm run evidence` captures | the look is reviewed, not hoped for |
 | Tests | 26 locked + game tests in Node, soak with budgets, ~24 browser tests on desktop/tablet/phone against `dist/` (offline, sub-path, Node-vs-browser state hash, pixel golden) | lean, deterministic, catches real defects |
 | Agents | CHARTER (locked / defaults / open), AGENTS.md session routine + definition of done + traps, GAME_NOTES, CLAUDE.md, 5 skills | a fresh agent knows the rules in one read |
-| Locks | `tests/locked/*` via a small `src/sim/testkit.ts` adapter, save-shape guard, `tests/e2e/locked.spec.ts`, pre-push hook, `tools/pr-gate.mjs`, `bootstrap.manifest.json` | the rules that matter cannot be skipped |
+| Locks | `tests/locked/*` via a small `src/sim/testkit.ts` adapter, save-shape guard, `tests/e2e/locked.spec.ts`, pre-push hook, `tools/pr-gate.mjs`, `bootstrap.manifest.json` | breaking a rule that matters takes the owner's label |
 | Delivery | GitHub Actions: gate → soak → browser tests → Pages deploy (blocked for `private-personal`) → live commit verification; offline service worker | test what ships; play offline |
 
 ## Documentation

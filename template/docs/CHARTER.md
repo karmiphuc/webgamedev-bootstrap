@@ -15,11 +15,14 @@ Three tiers: **Locked** (enforced by tools; only the owner changes them),
 | Saves never break: the saved shape changes only with a `SCHEMA` bump, a migration and an old-save fixture, and the owner approves the new shape | `tests/locked/saves.test.ts` (shape guard + fixtures); the recorded shape (`tests/fixtures/schema-signature.json`) is owner-guarded; old-save fixtures are append-only |
 | The built game boots cleanly, fits phone/tablet/desktop, matches the Node simulation, keeps progress, works offline | `tests/e2e/locked.spec.ts` |
 | Any visual change ships with a reviewed evidence record: `docs/evidence/<version>/REVIEW.md` with linked captures and a filled `## Verdict` | `tools/pr-gate.mjs` (paths listed under `visual` in `bootstrap.manifest.json`) |
-| Locked and guarded files change only with the owner's `owner-approved` label on the PR | `tools/pr-gate.mjs` (lists in `bootstrap.manifest.json`) |
+| Locked and guarded files change only with the owner's `owner-approved` label on the PR | `tools/pr-gate.mjs` (lists in `bootstrap.manifest.json`; list and script are taken from `main`, so a PR cannot unlock itself) |
 
 Never: skip, disable, delete or weaken a test to get green; push with `--no-verify`; add the
 `owner-approved` label yourself; run `schema:accept` to paper over an unbumped shape change
 (it refuses anyway).
+
+Known limit: GitHub runs `.github/workflows/ci.yml` as the PR has it. A PR that rewrites the
+`pr-gate` job there can still avoid the gate, so look at every change to that file yourself.
 
 **Contracts the game keeps** (the locked tests depend on them; everything behind them is open):
 
