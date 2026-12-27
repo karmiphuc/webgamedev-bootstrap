@@ -102,4 +102,10 @@ docs/          brief, fidelity, art direction, assets, testing, decisions, evide
 | Old code after deploy | The offline worker serves the previous version until the player accepts "Reload" |
 | Tab hidden then resumed = time jump | The loop resets its clock on visibility change; never use wall-clock time in rules |
 | Test passes locally, flaky in CI | Make it deterministic (`?seed=TESTAA&paused` + `g.step(n)`); never add retries |
+| A movement looks right running straight ahead, wrong everywhere else | Check every direction and stance, and a real fight, before calling it done (visual-review skill, step 4) |
+| A new actor state (slide, carry, climb) sticks | End it at spawn, death and every other state; look for early `return`s above your code |
+| A new key action undoes itself | Test it with the other keys held down (run + crouch) |
+| A balance or AI change "helps" in one match | Same seeds before and after, over many matches; report the spread |
+| A test limit has to move | Put old value, new value and reason in the PR; never move it silently (locked tests: owner only) |
+| Captures from a machine without a GPU | Good for looks, never for frame rate, feel or sound: say so in the review |
 | Click passes through a panel into the world | Keep HUD/panels outside `#stage`; input handlers live on `#stage` |
