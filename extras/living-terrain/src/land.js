@@ -34,7 +34,7 @@ export function moisture(heights, W, step = 2) {
 
 /**
  * Turns a height function into everything the pictures need.
- * height(x, z) in metres. Optional, each 0 to 1: bare(x, z) no grass, burnt(x, z), tall(x, z) extra tall grass, wetter(x, z).
+ * height(x, z) in metres. Optional, each 0 to 1: bare(x, z) worked soil: 1 is naked, 0.4 to 0.6 keeps stubble and weeds (land nobody has swept), burnt(x, z), tall(x, z) extra tall grass, wetter(x, z).
  * plant(place) may return a list of { kind, size } for a spot; `kinds` tells the size of each kind at 1 (for shade).
  */
 export function bakeLand({ size = 2048, seed = 7, height, bare, burnt, tall, wetter, sun = [0.39, 0.74, -0.54], plant, kinds = [], spacing = 4, green = 0 }) {
@@ -76,7 +76,7 @@ export function bakeLand({ size = 2048, seed = 7, height, bare, burnt, tall, wet
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const x = i - half, z = j - half, k = j * N + i, t = tall?.(x, z) ?? 0
     const g = clamp(smooth(0.3, 0.72, wetAt(x, z) + green + 0.34 * n2(x / 26, z / 26) + 0.2 * n1(x / 7.5, z / 7.5) + 0.16 * n3(x / 90, z / 90)) + 0.35 * t * smooth(-0.2, 0.3, n1(x / 14, z / 14)))
-    cover.set([g * 255, (1 - B[k]) * (1 - F[k]) * 255, clamp(0.42 + 0.3 * n3(x / 17, z / 17) + 0.22 * n1(x / 5, z / 5) + 0.75 * t + 0.22 * g, 0.08, 1) * 255, ao[k] * 255], k * 4)
+    cover.set([g * 255, (1 - B[k]) * (1 - F[k]) * 255, clamp(0.42 + 0.3 * n3(x / 17, z / 17) + 0.22 * n1(x / 5, z / 5) + 0.75 * t + 0.22 * g, 0.08, 1) * (1 - 0.72 * Math.min(1, B[k] + F[k])) * 255, ao[k] * 255], k * 4)
     soil.set([B[k] * 255, F[k] * 255, thrown[k] * 255, 255], k * 4)
   }
   return { count: N, step: 1, half, heights, cover, soil, plants, heightAt, wetAt }

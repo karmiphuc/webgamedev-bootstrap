@@ -34,9 +34,16 @@ export function height(x, z) {
   for (const [cx, cz, r] of craters) { const d = Math.hypot(x - cx, z - cz); if (d < 9) h += -0.55 * r * Math.exp(-Math.pow(d / r, 2) * 1.1) + 0.22 * r * Math.exp(-Math.pow((d - r * 1.7) / (r * 0.6), 2)) }
   return h
 }
-export const bare = (x, z) => { let b = steps(x, z)?.flat ?? 0; for (const p of PLOTS) if (Math.abs(x - p.x) < 40 && Math.abs(z - p.z) < 40) b = Math.max(b, 1 - smooth(-0.8, 0.8, inPlot(p, x, z))); return b }
+export const bare = (x, z) => {
+  let b = steps(x, z)?.flat ?? 0
+  for (const p of PLOTS) if (Math.abs(x - p.x) < 40 && Math.abs(z - p.z) < 40) b = Math.max(b, 1 - smooth(-3.2, 0.9, inPlot(p, x, z) + 1.6 * n2(x / 3.1, z / 3.1)))
+  if (!b) return 0
+  // a field nobody has swept: stubble nearly everywhere, weeds in patches, naked earth only here and there
+  const weeds = smooth(-0.22, 0.3, n3(x / 9, z / 9) + 0.55 * n1(x / 3.4, z / 3.4))
+  return b * lerp(0.86, 0.3, weeds)
+}
 export const tall = (x, z) => steps(x, z)?.bank ?? 0
-export const burnt = (x, z) => { let b = 0; for (const [cx, cz, r] of craters) { const d = Math.hypot(x - cx, z - cz); if (d < 12) b = Math.max(b, 1 - smooth(r * 1.1, r * 3.3, d + 1.4 * n1(x / 2.3, z / 2.3))) } return b }
+export const burnt = (x, z) => { let b = 0; for (const [cx, cz, r] of craters) { const d = Math.hypot(x - cx, z - cz); if (d < 12) b = Math.max(b, (1 - smooth(r * 0.9, r * 2.7, d + 2 * n1(x / 2.3, z / 2.3))) * lerp(1, 0.62, smooth(r * 0.8, r * 1.6, d))) } return b }
 export const wetter = (x, z) => { const out = smooth(150, 230, Math.abs(x - spine(z)) + smooth(230, 330, Math.abs(z)) * 200) * smooth(0.8, 1, Math.hypot((x - STEPS.x) / STEPS.rx, (z - STEPS.z) / STEPS.rz)); return out * 0.62 * smooth(-0.02, 0.2, fbm(n1, x / 170 + 2, z / 170, 5) + 0.05 * smooth(300, 600, Math.hypot(x, z))) }
 /** Trees and brush where it is wet, single shrubs on the dry slope. Kinds 0 to 4 are bushes, 5 the tree */
 export function plant({ x, z, wet, roll }) {
