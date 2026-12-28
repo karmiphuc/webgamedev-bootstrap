@@ -176,7 +176,7 @@ export function createGrass({ land, colour, sun, density = 130, full = 42, reach
     for (let j = 0; j < blocks; j++) for (let i = 0; i < blocks; i++) {
       let a = Infinity, b = -Infinity, g = 0
       for (let v = 0; v <= BLOCK; v += 4) for (let u = 0; u <= BLOCK; u += 4) { const x = i * BLOCK - L.half + u, z = j * BLOCK - L.half + v, h = L.heightAt(x, z); a = Math.min(a, h); b = Math.max(b, h); g = Math.max(g, growth(x, z)) }
-      low[j * blocks + i] = a - 1; high[j * blocks + i] = b + 2; any[j * blocks + i] = g > 40 ? 1 : 0
+      low[j * blocks + i] = a - 1; high[j * blocks + i] = b + 2; any[j * blocks + i] = g > 20 ? 1 : 0
     }
   }
   const growth = (x, z) => { const m = L.coverCount, w = (m - 1) / (2 * L.half), i = Math.min(m - 1, Math.max(0, Math.round((x + L.half) * w))), j = Math.min(m - 1, Math.max(0, Math.round((z + L.half) * w))); return L.coverData[(j * m + i) * 4 + 1] }

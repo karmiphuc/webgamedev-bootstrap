@@ -1,0 +1,85 @@
+---
+name: living-terrain
+description: Photoreal ground cover for a Three.js WebGPU game - millions of grass blades that thin out without a visible line, land that is green where water gathers, thousands of shrubs, light moods, and a lab that measures and proves it. Use when the user asks for realistic terrain, real grass, "ground like a photo", or says that the ground looks flat, bald, painted or repetitive in a Three.js game with a camera from walking height to a commander's height. Take only the parts the game lacks. Not for WebGL-only games, pixel art, stylised or low-poly looks, or indoor scenes.
+---
+
+# Living terrain
+
+## What makes ground look real
+
+Say these to yourself before you write a line. They matter more than any texture.
+
+1. **Water decides.** Green gathers in gullies, dry ridges stay straw. `moisture()` works it out from the heights. Random green spots look random.
+2. **One colour for ground and grass.** Both ask the same function for their colour. Then nobody sees where the last blade stands.
+3. **Thin out, never switch off.** Each blade has its own rank and goes at its own distance; those that stay grow wider. Bare spots work the same way: blade by blade.
+4. **No clean holes.** Land that nobody sweeps has stubble and weeds. A smooth-edged bare patch is the first thing a player points at. Give naked ground (1) only to yards, roads and craters; fields get 0.3 to 0.7.
+5. **Nothing thinner than a pixel.** A blade is widened to about two pixels, or it sparkles.
+6. **Judge at the distance people play at.** Close-ups flatter.
+
+## Before you start
+
+- Look at what the game has. Land, light, trees or grass of its own that work stay. In a game with its own ground, take `grass.js` and nothing else.
+- It needs `WebGPURenderer` and TSL (`three/webgpu`). Tried with three 0.187 and 0.188. The kit's own `three` preset is pinned to 0.180 with the WebGL renderer: **not tried there.** Say so, and ask before you change a renderer.
+- Keep the old look behind a switch (such as `?grass=old`) until the owner has chosen. You need it for old-against-new anyway.
+
+## The parts
+
+Copy what you need from `src/` into the game; they use the game's own `three`.
+
+| File | Gives | Needs |
+| --- | --- | --- |
+| `noise.js` | noise, the same on every computer | - |
+| `land.js` | `bakeLand()`: heights, moisture, cover, planting, shade. No three.js, so run it in a worker: 2048 x 2048 takes seconds | `noise.js` |
+| `grass.js` | `createGrass()` | `noise.js` |
+| `ground.js` | a ground of scanned surfaces, for a world that has none | `grass.js` |
+| `plants.js` | shrubs and trees in four levels of detail | - |
+| `moods.js` | noon, golden, monsoon, night: light, haze and grass colours that belong together | `grass.js` |
+
+`example/` puts all of them together: `hill.js` describes a land, `main.js` draws it.
+
+## Grass in a game that has its own ground
+
+```js
+const grass = createGrass({
+  land: { heights, count, step, half, cover, diagonal: 'sw-ne' }, // heights: count x count, `step` metres apart
+  colour: (xz, c) => groundColourAt(xz),                          // TSL. The ground's own colour, without its finest detail
+  sun, lit: 'standard', density: 110, reach: 520,
+})
+scene.add(grass.group)
+grass.update(camera, heightOfThePictureInPixels, seconds, { focus }) // every picture, before drawing
+grass.press(x, z, 2.4)                                               // a foot or a wheel: it lies down and rises again
+grass.changed(i0, j0, i1, j1)                                        // after a crater changed heights or cover there
+```
+
+`cover` has four bytes for each point: how green, how much grass, how tall, how light. Fill it from the rules the game already has for roads, yards, water and cliffs.
+
+What goes wrong, in the order it usually does:
+
+- **Grass floats or sinks on slopes:** `diagonal` must be the way the ground's squares are cut into triangles (`'none'` if they are not).
+- **Too dark:** the game is lit by an environment picture. Use `lit: 'standard'`.
+- **The meadow has pale holes:** the ground's scan has bare spots of its own, and `colour` copies them. Pull it half way to the scan's average (a high mip level).
+- **Smears with temporal smoothing (TRAA):** everything with its own `positionNode` has to set `positionPrevious`. These parts do; the game's own may not. MSAA and TRAA cannot be used together.
+- **Feet and small rocks disappear:** players must read units. Press the grass under units that stand still, too, not only when they step, and keep `height` below the knee of the smallest thing that matters.
+
+## Prove it
+
+Everything that draws waits for its turn at the screen, with the same lock as `repeatable-game-tests`.
+
+```sh
+npm ci && node tools/assets.mjs      # once: about 95 MB of CC0 scans from Poly Haven, not in Git. Needs ffmpeg
+node tools/land-check.mjs            # the land's rules and their faults. No browser, half a second
+node tools/lab.mjs serve             # look at it yourself
+node tools/lab.mjs shots             # four pictures, measured against example/expected.json
+node tools/lab.mjs prove             # plants four faults. Do this before you trust `shots`
+node tools/lab.mjs sparkle aa=traa   # flicker against the same picture with four times the points
+node tools/lab.mjs pan               # speed in a window that shows; leave the computer alone meanwhile
+```
+
+In a game, do this:
+
+1. The same four cameras, old and new: walking height, a unit's height, the usual play height, the highest.
+2. Open the pictures. A count of blades that is right says nothing: grass three metres below the ground has the right count.
+3. Give a fresh agent only the pairs, shuffled and unnamed, and ask for the better one and for every flaw in both. Mend what it finds, or say that you did not.
+4. Speed without a limit on pictures a second, old and new in one run. A card with nothing to do slows itself down, so times under a limit cannot be compared.
+5. Say what you did not look at.
+
