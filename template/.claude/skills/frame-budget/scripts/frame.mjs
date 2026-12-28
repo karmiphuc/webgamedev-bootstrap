@@ -9,6 +9,7 @@
 //   --url URL          a page that is served already, instead of the folder       --page demos/one/index.html   --query "a=1&b=2"
 //   --start "js"       run this first, for example a click on Start               --ready "js"   wait until this is true
 //   --view NAME        only this view of frame.json                               --size 1920x1080   --seconds 0.35 for each part
+//   --go               let the game's clock go on while timing: the numbers are less steady, but moving things and their shadows count
 //   --json FILE        the numbers as a file                                      --headed   --args="--flag --flag"
 //
 // frame.json in the game folder is optional: { "page", "query", "start", "ready", "views": { "low": "js", "high": "js" },
@@ -21,7 +22,7 @@ import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
 const text = { type: 'string' }, flag = { type: 'boolean' }
-const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { check: flag, prove: flag, card: text, url: text, page: text, query: text, start: text, ready: text, view: text, size: text, seconds: text, json: text, headed: flag, args: text, help: flag } })
+const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { check: flag, prove: flag, go: flag, card: text, url: text, page: text, query: text, start: text, ready: text, view: text, size: text, seconds: text, json: text, headed: flag, args: text, help: flag } })
 const stop = (why, code = 2) => { console.error(why); process.exit(code) }
 const here = import.meta.dirname, root = resolve(positionals[0] ?? '.')
 if (o.help) stop(readFileSync(import.meta.filename, 'utf8').split('\nimport ')[0].split('\n').filter((l) => l.startsWith('//')).map((l) => l.slice(3)).join('\n'), 0)
@@ -81,19 +82,19 @@ async function look() {
   if (ready) await until(ready, 'This never became true: ' + ready)
   if (start) { await page.evaluate(start); await page.waitForTimeout(1500); if (ready) await until(ready, 'After the start this never became true: ' + ready) }
   await page.waitForTimeout(1500)
-  const result = await page.evaluate(measure, { views: Object.fromEntries(Object.entries(set.views ?? { '': '' }).filter(([k]) => !o.view || k === o.view)), seconds, blind: blind })
+  const result = await page.evaluate(measure, { views: Object.fromEntries(Object.entries(set.views ?? { '': '' }).filter(([k]) => !o.view || k === o.view)), seconds, blind, go: !!o.go })
   return { ...result, errors, size: width + 'x' + height }
 }
 let blind = false, failed = null
 const stopLater = (why) => { throw Object.assign(new Error(why), { plain: true }) }
 
 // In the page
-async function measure({ views, seconds, blind }) {
+async function measure({ views, seconds, blind, go }) {
   const F = window.__frame, { costOf } = window.__budget, out = { views: {} }
   await F.hold()
   // Does the game draw when its clock stands still? If not, let it go on
-  let step = 0, had = F.drawn
-  for (let i = 0; i < 3; i++) F.turn(0)
+  let step = go ? 1000 / 60 : 0, had = F.drawn
+  for (let i = 0; i < 3; i++) F.turn(step)
   if (F.drawn === had) { step = 1000 / 60; for (let i = 0; i < 3; i++) F.turn(step); if (F.drawn === had) throw new Error('The game does not draw from requestAnimationFrame, so its pictures cannot be asked for one by one') }
   const renderer = F.renderer, gl = renderer.isWebGLRenderer && renderer.getContext()
   const info = gl ? { description: gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) } : (renderer.backend.device?.adapterInfo ?? {})
@@ -123,7 +124,7 @@ async function measure({ views, seconds, blind }) {
     // Lights are not hidden: three would build every program again. Their shadow pictures are left as they are instead
     const suns = []
     for (const s of scenes) s.traverse((q) => { if (q.shadow?.camera && (q.castShadow || !q.isLight)) suns.push(q.shadow) })
-    F.shadows = 0; for (let i = 0; i < 8; i++) F.turn(step); view.shadows = F.shadows / 8
+    F.shadows = 0; for (let i = 0; i < 8; i++) F.turn(step); view.shadows = F.shadows / 8; view.suns = suns.length
     if (suns.length && (gl ? renderer.shadowMap.enabled : view.shadows)) { const auto = suns.map((s) => s.autoUpdate); rows.push({ name: '(drawing the shadow pictures)', ...(await costOf({ ...base, show: (on) => suns.forEach((s, i) => { s.autoUpdate = on && auto[i]; if (!on) s.needsUpdate = false }) })) }); suns.forEach((s, i) => (s.autoUpdate = auto[i])) }
     const list = [...parts].map(([n, q]) => ({ n, q, t: q.reduce((a, p) => a + triangles(p), 0) })).sort((a, b) => b.t - a.t), few = list.splice(28)
     if (few.length) list.push({ n: `(${few.length} smaller parts together)`, q: few.flatMap((f) => f.q), t: few.reduce((a, f) => a + f.t, 0) })
@@ -151,6 +152,7 @@ function report(r) {
     if (rest.length) console.log(`  ${rest.length} more parts are too small to tell apart from nothing (under ${short(v.floor)} ms each)`)
     row('(all that is left without the scene: sky, glow, sharpening, copying)', { cost: v.rest, cpu: 0, noise: 0 })
     if (v.quarter) { const pixels = Math.min(1, Math.max(0, ((v.picture - v.quarter) / v.picture) * (4 / 3))); console.log(`  With a quarter of the pixels: ${short(v.quarter)} ms. So about ${Math.round(pixels * 100)} % goes with the pixels (size, layers, light), the rest with shapes and fixed work.`) }
+    if (v.suns && !v.shadows && r.kind === 'WebGPU') console.log('  No shadow picture was drawn while timing, as nothing moved. With --go they count.')
     const busy = [...v.parts].sort((a, b) => b.cpu - a.cpu).filter((p) => p.cpu > Math.max(0.15, 0.04 * v.processor)).slice(0, 6)
     if (busy.length) console.log('  Dearest for the processor: ' + busy.map((p) => `${p.name} ${short(p.cpu)}`).join(', ') + ' ms')
     console.log('  Parts hide each other, so they need not add up. Next: ' + (v.processor > v.picture ? 'the processor is the slower one. Fewer or merged objects, less to update.' : 'the dearest part. Halve it, look, and measure again.'))
