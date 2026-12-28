@@ -106,7 +106,7 @@ export function createGrass({ land, colour, sun, density = 130, full = 42, reach
   const share = (d) => Math.min(1, Math.pow(full / Math.max(d, 1), FALL)), group = new THREE.Group()
   group.name = 'living-grass'
   // pressed grass: a small picture that goes along with the camera
-  const P = 256, FIELD = 128, pressed = new Uint8Array(P * P), tP = picture(pressed, P, THREE.RedFormat, THREE.UnsignedByteType, true), centre = uniform(new THREE.Vector2(1e6, 1e6)), steps = []
+  const P = 256, FIELD = 128, pressed = new Uint8Array(P * P), tP = picture(pressed, P, THREE.RedFormat, THREE.UnsignedByteType, true), centre = uniform(new THREE.Vector2(1e6, 1e6)), steps = [], ahead = new THREE.Vector3()
 
   const basic = lit === 'none', Mat = { none: THREE.MeshBasicNodeMaterial, lambert: THREE.MeshLambertNodeMaterial, standard: THREE.MeshStandardNodeMaterial }[lit]
   if (!Mat) throw new Error(`lit: none, lambert or standard, not ${lit}`)
@@ -183,7 +183,7 @@ export function createGrass({ land, colour, sun, density = 130, full = 42, reach
   survey()
   const frustum = new THREE.Frustum(), M = new THREE.Matrix4(), box = new THREE.Box3(), ball = new THREE.Sphere(), stats = { tiles: 0, blades: 0, triangles: 0, dropped: 0 }
 
-  /** pixels: height of the picture as drawn. focus: where feet press the grass, if that is not close to the camera */
+  /** pixels: height of the picture as drawn. focus: middle of the 128 m where footprints are kept; without it, ahead of the camera */
   function update(camera, pixels, seconds = 0, { system = THREE.WebGPUCoordinateSystem, focus } = {}) {
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), system, camera.reversedDepth === true)
@@ -216,7 +216,8 @@ export function createGrass({ land, colour, sun, density = 130, full = 42, reach
       l.tiles.clearUpdateRanges(); l.tiles.addUpdateRange(0, l.n * 2); l.tiles.needsUpdate = true
       stats.tiles += l.n; stats.blades += l.n * l.blades; stats.triangles += l.n * l.triangles
     }
-    if (steps.length || centre.value.x > 1e5) paint(focus ?? eye, seconds)
+    // footprints are kept for 128 m x 128 m: most of it ahead, where the camera looks
+    if (steps.length || centre.value.x > 1e5) paint(focus ?? camera.getWorldDirection(ahead).setY(0).multiplyScalar(FIELD * 0.42).add(eye), seconds)
     return stats
   }
   function paint(eye, now) {
