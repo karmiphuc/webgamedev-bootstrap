@@ -53,7 +53,7 @@ webgamedev-bootstrap/
 │  ├─ tests/             locked (determinism, saves + shape guard, soak, kernel), sim (game rules), e2e (locked contract + game specs)
 │  ├─ .githooks/pre-push no direct pushes to main; npm run check before every push
 │  ├─ docs/              brief, fidelity, art direction, assets, testing, architecture, decisions, evidence
-│  ├─ .claude/skills     import-asset, use-patina, use-susuki, visual-review, clone-recon, add-content, devblog
+│  ├─ .claude/skills     import-asset, use-patina, use-susuki, visual-review, clone-recon, add-content, devblog, frame-budget
 │  └─ .github/           CI: gate → soak → browser tests → policy-gated Pages deploy → live verify
 ├─ presets/phaser, presets/three   renderer overlays (+ pinned lockfiles)
 ├─ extras/               optional tools with their own instructions, not copied into games
