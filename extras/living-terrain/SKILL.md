@@ -22,6 +22,8 @@ Say these to yourself before you write a line. They matter more than any texture
 - It needs `WebGPURenderer` and TSL (`three/webgpu`). Tried with three 0.187 and 0.188. The kit's own `three` preset is pinned to 0.180 with the WebGL renderer: **not tried there.** Say so, and ask before you change a renderer.
 - Keep the old look behind a switch (such as `?grass=old`) until the owner has chosen. You need it for old-against-new anyway.
 
+- **Speed comes first, not last.** Before you wire anything in, agree with the owner how many milliseconds of a picture the ground may cost, and on which graphics card (60 pictures a second leave 16.7 ms for everything). Time the card by timestamps without the grass, then after every step. The first try in a real game looked right and cost 3.2 ms. Nobody saw it, because the number that was looked at was pictures a second. The mend took it to 0.75 ms and could have been there from the start.
+
 ## The parts
 
 Copy what you need from `src/` into the game; they use the game's own `three`.
