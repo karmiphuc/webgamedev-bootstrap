@@ -7,7 +7,7 @@
 //
 //   --card slow        the second, small graphics chip that many Windows PCs have. Do not judge a game only on a fast card
 //   --url URL          a page that is served already, instead of the folder       --page demos/one/index.html   --query "a=1&b=2"
-//   --start "js"       run this first, for example a click on Start               --ready "js"   wait until this is true
+//   --start "js"       run this first, for example a click on Start               --ready "js"   wait until this is true (--wait 90 seconds at most)
 //   --view NAME        only this view of frame.json                               --size 1920x1080   --seconds 0.35 for each part
 //   --go               let the game's clock go on while timing: the numbers are less steady, but moving things and their shadows count
 //   --json FILE        the numbers as a file                                      --headed   --args="--flag --flag"
@@ -22,7 +22,7 @@ import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
 const text = { type: 'string' }, flag = { type: 'boolean' }
-const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { check: flag, prove: flag, go: flag, card: text, url: text, page: text, query: text, start: text, ready: text, view: text, size: text, seconds: text, json: text, headed: flag, args: text, help: flag } })
+const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { check: flag, prove: flag, go: flag, card: text, url: text, page: text, query: text, start: text, ready: text, view: text, size: text, seconds: text, json: text, wait: text, headed: flag, args: text, help: flag } })
 const stop = (why, code = 2) => { console.error(why); process.exit(code) }
 const here = import.meta.dirname, root = resolve(positionals[0] ?? '.')
 if (o.help) stop(readFileSync(import.meta.filename, 'utf8').split('\nimport ')[0].split('\n').filter((l) => l.startsWith('//')).map((l) => l.slice(3)).join('\n'), 0)
@@ -77,10 +77,10 @@ async function look() {
   const query = [set.query, o.query].filter(Boolean).join('&')
   await page.goto(base + (query ? (base.includes('?') ? '&' : '?') + query : ''))
   const ready = o.ready ?? set.ready, start = o.start ?? set.start
-  const until = (js, why) => page.waitForFunction(js, null, { timeout: 240000, polling: 200 }).catch(() => stopLater(why))
-  await until('window.__frame.renderer', 'No three.js scene was drawn within four minutes. ' + (errors[0] ? 'The page says: ' + errors[0] : 'Is there a Start button? Then give --start. Is it a three.js game?'))
+  const wait = +(o.wait ?? 90), until = (js, why) => page.waitForFunction(js, null, { timeout: wait * 1000, polling: 200 }).catch(() => stopLater(why))
+  if (start) { await page.waitForTimeout(1500); await page.evaluate(start) }
+  await until('window.__frame.renderer', `No three.js scene was drawn within ${wait} seconds. ` + (errors[0] ? 'The page says: ' + errors[0] : 'Is there a button to press first? Then give --start "document.querySelector(...).click()". Does it load for longer? --wait 240. Does it draw with an engine of its own? Then this tool cannot see its parts'))
   if (ready) await until(ready, 'This never became true: ' + ready)
-  if (start) { await page.evaluate(start); await page.waitForTimeout(1500); if (ready) await until(ready, 'After the start this never became true: ' + ready) }
   await page.waitForTimeout(1500)
   const result = await page.evaluate(measure, { views: Object.fromEntries(Object.entries(set.views ?? { '': '' }).filter(([k]) => !o.view || k === o.view)), seconds, blind, go: !!o.go })
   return { ...result, errors, size: width + 'x' + height }
