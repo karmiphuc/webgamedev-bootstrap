@@ -83,3 +83,20 @@ In a game, do this:
 4. Speed without a limit on pictures a second, old and new in one run. A card with nothing to do slows itself down, so times under a limit cannot be compared.
 5. Say what you did not look at.
 
+## What was tried, and what was not
+
+Measured on one PC (Radeon RX 9070 XT, Windows, Chrome 159, 2560 x 1440 unless noted), 28 December 2026.
+
+| | Result |
+| --- | --- |
+| The example, 20 seconds of panning and zooming | 144 pictures a second (the screen's limit), longest gap 8.5 ms |
+| Planted faults | 4 of 4 found, nothing found where none was planted |
+| Flicker against four times the points, aim 1.5 or less | MSAA 2.1 and 1.7: **missed**. TRAA 0.87 and 0.69: met, for 11 to 14 % less fine detail |
+| Grass alone in an existing game (1920 x 1080, no limit) | 0.1 to 0.75 ms more for each picture, depending on the view |
+| Shuffled pairs from that game, one fresh judge | better in 3 of 4 views, no difference in the highest. The judge saw a version before the last mends |
+
+So use TRAA where the game can.
+
+**Not tried:** a Mac, a phone, any weaker graphics card. Ghosts behind moving units with TRAA. Craters in a running fight. Panning in the three other moods. The kit's own `three` preset.
+
+**Known to be weak:** from very high up it adds nothing. Small rocks vanish in tall grass, and units that stand deep in it lose part of their feet. Bare soil looks slightly purple in the monsoon. There are two kinds of plants only; bamboo and palms are missing.
