@@ -493,6 +493,10 @@ try {
     writeFileSync(join(dir, "tsconfig.json"), readFileSync(join(dir, "tsconfig.json"), "utf8").replace("ES2022", "ES2021"));
     expect("F old against new: a compiler setting counts as able to change the rules", node(["tools/proof/run.mjs", "--only", "rules"], dir), { text: /3 of 3/ });
     git(dir, "checkout", "-q", "tsconfig.json");
+    // A new file that Git does not know yet is part of the change
+    writeFileSync(join(dir, "src/sim/brand-new.ts"), "export const x = 1;\n");
+    expect("F old against new: a new file not yet added to Git is seen", node(["tools/proof/run.mjs", "--only", "rules"], dir), { text: /3 of 3/ });
+    rmSync(join(dir, "src/sim/brand-new.ts"));
     // Every planted fault must still have its place in the template, or it proves nothing
     const places = `import g from ${JSON.stringify(new URL(`file://${WIN ? "/" : ""}${join(dir, "tools/proof/game.mjs").replaceAll("\\", "/")}`).href)}; import { readFileSync } from "node:fs"; for (const [n, f] of Object.entries(g.faults)) if (readFileSync(f.file, "utf8").replaceAll("\\r\\n", "\\n").split(f.find).length !== 2) { console.log("GONE " + n); process.exitCode = 1; }`;
     expect("F old against new: every planted fault has its place", node(["--input-type=module", "-e", places], dir), { notText: /GONE/ });

@@ -49,7 +49,7 @@ It does not replace `npm run check:full` or the evidence review. Those say wheth
 ## Use it
 
 - While you work: `node tools/proof/run.mjs`. Before a merge: `--full`, and the project's other tests.
-- `FAIL` is a fault (exit code 1). `UNSURE` means that a version differs from itself, or that no scene was chosen: find that first. `CHANGED` (exit code 3) is a fact: open the sheet it names and say whether you meant it. A clean-up or speed-up has to give only `ok`.
+- `FAIL` is a fault (exit code 1). `UNSURE` means that a version differs from itself, or that no scene was chosen: find that first (exit code 3). `CHANGED` (also 3) is a fact: open the sheet it names and say whether you meant it. A clean-up or speed-up has to give only `ok`.
 - Before you blame a change for a difference, compare the version with itself. A shadow that "the new model moved" was once the tool's own fault.
 - Run long checks in the background and go on. Never wait with `sleep`.
 - Tell the owner what was not looked at: movement, sound, touch, real devices, and beauty.
@@ -80,4 +80,4 @@ It does not replace `npm run check:full` or the evidence review. Those say wheth
 - A game that takes the mouse (`requestPointerLock`) traps the desktop's own cursor on Windows, even in headless Chrome. The engine uses a made-up lock (`proof/nolock.mjs`). A project's other scripts that start Chrome need it too: `await context.addInitScript(nolock)` before `page.goto`. It never refuses, and Esc does not free it: try those two by hand.
 - A vision model alone is a poor judge of small changes. Let dots find them.
 
-If the user keeps notes on this skill, read them first. Improve it when a new game teaches something: change `proof/` in webgamedev-bootstrap first, by pull request, then, with the user's yes, take it into the projects with `setup.mjs GAME --update`. The copy in the bootstrap is the one all others come from.
+If the user keeps notes on this skill, read them first. Improve it when a new game teaches something: change `proof/` in webgamedev-bootstrap first, by pull request, then, with the user's yes, take it into the games of the kit with `setup.mjs GAME --update`. In any other game copy the files of `proof/` over its own by hand, never its `game.mjs`; look first whether that copy was changed there. The copy in the bootstrap is the one all others come from.
