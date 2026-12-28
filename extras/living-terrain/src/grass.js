@@ -108,10 +108,13 @@ export function grassColour({ pale, tan, green, olive, wet = 0.15 }, sun) {
 export function createGrass({ land, colour, sun, density = 130, full = 42, reach = 560, height = [0.26, 1.08], width = 0.0062, wind = 0.05, gust = 0, back = 0.55, lit = 'lambert', trample = true, emissive = null, limit = 6000, lights: suns = [], sky = null, sheen = 0.045, lamps = null, lampRoom = 8 }) {
   const L = land.changed ? land : landPictures(land), tZ = noiseTexture(), time = uniform(0), pixel = uniform(0.001), wet = uniform(1)
   const toSun = sun?.isNode ? sun : uniform((sun ?? new THREE.Vector3(0.39, 0.74, -0.54)).clone().normalize())
-  const share = (d) => Math.min(1, Math.pow(full / Math.max(d, 1), FALL)), group = new THREE.Group()
+  // how much of it all is drawn, see set()
+  const amount = uniform(1), far = uniform(reach)
+  const share = (d) => amount.value * Math.min(1, Math.pow(full / Math.max(d, 1), FALL)), group = new THREE.Group()
   group.name = 'living-grass'
   // pressed grass: a small picture that goes along with the camera
-  const P = 256, FIELD = 128, pressed = new Uint8Array(P * P), tP = picture(pressed, P, THREE.RedFormat, THREE.UnsignedByteType, true), centre = uniform(new THREE.Vector2(1e6, 1e6)), steps = [], ahead = new THREE.Vector3()
+  const P = 256, FIELD = 128, pressed = new Uint8Array(P * P), tP = picture(pressed, P, THREE.RedFormat, THREE.UnsignedByteType, true), centre = uniform(new THREE.Vector2(1e6, 1e6)), steps = [], ahead = new THREE.Vector3(), under = new Uint8Array(P * P)
+  let marks = [], fresh = true, painted = -1
 
   const basic = lit === 'none', Mat = { none: THREE.MeshBasicNodeMaterial, lambert: THREE.MeshLambertNodeMaterial, standard: THREE.MeshStandardNodeMaterial, soft: THREE.MeshLambertNodeMaterial }[lit]
   if (!Mat) throw new Error(`lit: none, lambert, soft or standard, not ${lit}`)
@@ -127,10 +130,10 @@ export function createGrass({ land, colour, sun, density = 130, full = 42, reach
     const tile = attribute('tile', 'vec2'), b = attribute('blade', 'vec4'), side = positionLocal.x, t = positionLocal.y
     // every tile lays the same blades out differently
     const off = fract(vec2(tile.x.mul(0.0371).add(tile.y.mul(0.0591)), tile.x.mul(0.0713).sub(tile.y.mul(0.0437))).mul(43.7)), xz = tile.add(fract(b.xy.add(off)).mul(TILE)).toVar()
-    const root = vec3(xz.x, L.height(xz), xz.y).toVar(), d = length(root.sub(cameraPosition)).toVar(), f = clamp(pow(float(full).div(d), FALL), 0.0005, 1).toVar()
+    const root = vec3(xz.x, L.height(xz), xz.y).toVar(), d = length(root.sub(cameraPosition)).toVar(), f = clamp(pow(float(full).div(d), FALL), 0.0005, 1).mul(amount).toVar()
     const c = L.cover(xz).level(0).toVar(), n = L.normal(xz).toVar(), clump = texture(tZ, xz.div(9.5)).level(0).toVar(), broad = texture(tZ, xz.div(37)).level(0)
     const calm = smoothstep(18, 120, d).toVar()
-    const keep = smoothstep(0, 0.16, f.sub(b.z).div(f)).mul(smoothstep(0, 0.1, smoothstep(0.08, 0.74, c.y).mul(1.12).sub(b.w).sub(0.01))).mul(smoothstep(reach, reach * 0.84, d)).toVar()
+    const keep = smoothstep(0, 0.16, f.sub(b.z).div(f)).mul(smoothstep(0, 0.1, smoothstep(0.08, 0.74, c.y).mul(1.12).sub(b.w).sub(0.01))).mul(smoothstep(far, far.mul(0.84), d)).toVar()
     // a blade that is not drawn costs nothing more
     const at = root.toVar(), shown = vec3(0).toVar(), faces = vec3(0, 1, 0).toVar(), ambient = vec3(0).toVar()
     If(keep.greaterThan(0.001), () => {
@@ -139,7 +142,7 @@ export function createGrass({ land, colour, sun, density = 130, full = 42, reach
       const q = xz.sub(centre), inside = max(q.x.abs(), q.y.abs()).lessThan(FIELD / 2 - 1)
       press = select(inside, texture(tP, q.div(FIELD).add(0.5)).level(0).r, 0).toVar()
     }
-    const h = mix(float(height[0]), height[1], c.z).mul(mix(float(0.62), 1.25, clump.w)).mul(mix(float(0.7), 1.2, b.w)).mul(keep).mul(mix(float(1), 0.3, press)).toVar()
+    const h = mix(float(height[0]), height[1], c.z).mul(mix(float(0.62), 1.25, clump.w)).mul(mix(float(0.7), 1.2, b.w)).mul(keep).mul(mix(float(1), 0.16, press)).toVar()
     // clumps lean together; slope and wind bend them their way
     const turn = clump.w.mul(6.283).add(b.w.sub(0.5).mul(1.5))
     const gusts = gust ? texture(tZ, xz.sub(vec2(0.86, 0.5).mul(time.mul(11))).div(vec2(85, 130))).level(1).x.sub(0.42) : float(0)
@@ -158,8 +161,8 @@ export function createGrass({ land, colour, sun, density = 130, full = 42, reach
       const light = (sky ? sky(faces) : vec3(0)).toVar()
       if (lampsNode) If(lampsLit.greaterThan(0), () => {
         for (let i = 0; i < lampRoom; i++) {
-          const a = lampsNode.at.element(i), k = lampsNode.colour.element(i), to = a.xyz.sub(at), far = max(length(to), 0.1), edge = clamp(float(1).sub(pow(far.div(a.w), 4)), 0, 1)
-          light.addAssign(k.xyz.mul(clamp(dot(faces, to.div(far)), 0, 1)).mul(edge.mul(edge)).div(far.mul(far)))
+          const a = lampsNode.at.element(i), k = lampsNode.colour.element(i), to = a.xyz.sub(at), gap = max(length(to), 0.1), edge = clamp(float(1).sub(pow(gap.div(a.w), 4)), 0, 1)
+          light.addAssign(k.xyz.mul(clamp(dot(faces, to.div(gap)), 0, 1)).mul(edge.mul(edge)).div(gap.mul(gap)))
         }
       })
       ambient.assign(light)
@@ -237,14 +240,14 @@ export function createGrass({ land, colour, sun, density = 130, full = 42, reach
       if (!any[k]) continue
       const X = i * BLOCK - L.half, Z = j * BLOCK - L.half
       box.min.set(X, low[k], Z); box.max.set(X + BLOCK, high[k], Z + BLOCK)
-      if (box.distanceToPoint(eye) > reach || !frustum.intersectsBox(box)) continue
+      if (box.distanceToPoint(eye) > far.value || !frustum.intersectsBox(box)) continue
       for (let v = 0; v < BLOCK / TILE; v++) for (let u = 0; u < BLOCK / TILE; u++) {
         const T = (j * (BLOCK / TILE) + v) * row + i * (BLOCK / TILE) + u
         if (!grown[T]) continue
         const x = X + u * TILE, z = Z + v * TILE
         ball.center.set(x + 4, L.heightAt(x + 4, z + 4), z + 4); ball.radius = 8.5
         const d = Math.max(1, ball.center.distanceTo(eye) - 6.6)
-        if (d > reach || !frustum.intersectsSphere(ball)) continue
+        if (d > far.value || !frustum.intersectsSphere(ball)) continue
         queue[Math.floor(d / TILE)].push(T)
       }
     }
@@ -254,7 +257,7 @@ export function createGrass({ land, colour, sun, density = 130, full = 42, reach
       const f = share(Math.max(1, q * TILE))
       let l = SHARE.length - 1
       while (l > 1 && SHARE[l] < f) l--
-      if (q * TILE < CLOSE) l = 0
+      if (q * TILE < CLOSE && l === 1) l = 0
       const v = levels[l]
       for (const T of queue[q]) {
         if (v.n >= limit) { stats.dropped++; continue }
@@ -275,28 +278,38 @@ export function createGrass({ land, colour, sun, density = 130, full = 42, reach
       stats.tiles += l.n; stats.blades += l.n * l.blades; stats.triangles += l.n * l.triangles
     }
     // footprints are kept for 128 m x 128 m: most of it ahead, where the camera looks
-    if (steps.length || centre.value.x > 1e5) paint(focus ?? camera.getWorldDirection(ahead).setY(0).multiplyScalar(FIELD * 0.42).add(eye), seconds)
+    const at = focus ?? camera.getWorldDirection(ahead).setY(0).multiplyScalar(FIELD * 0.42).add(eye), cx = Math.round(at.x / 16) * 16, cz = Math.round(at.z / 16) * 16
+    const moved = cx !== centre.value.x || cz !== centre.value.y
+    if (moved || fresh || (steps.length && Math.abs(seconds - painted) > 0.1)) paint(cx, cz, seconds, moved)
     return stats
   }
-  function paint(eye, now) {
-    const c = centre.value.set(Math.round(eye.x / 16) * 16, Math.round(eye.z / 16) * 16), w = P / FIELD
-    pressed.fill(0)
+  function stamp(into, m, strength) {
+    const w = P / FIELD, x = (m.x - centre.value.x + FIELD / 2) * w, z = (m.z - centre.value.y + FIELD / 2) * w, r = m.r * w
+    for (let v = Math.max(0, Math.floor(z - r)); v <= Math.min(P - 1, z + r); v++) for (let u = Math.max(0, Math.floor(x - r)); u <= Math.min(P - 1, x + r); u++) {
+      const e = Math.hypot(u + 0.5 - x, v + 0.5 - z) / r
+      if (e < 1) into[v * P + u] = Math.max(into[v * P + u], 255 * strength * Math.min(1, (1 - e) * 2.5))
+    }
+  }
+  function paint(cx, cz, now, moved) {
+    centre.value.set(cx, cz)
+    if (moved || fresh) { under.fill(0); for (const m of marks) stamp(under, m, m.amount ?? 1) }
+    pressed.set(under)
     for (let i = steps.length - 1; i >= 0; i--) {
       const s = steps[i], left = s.amount * (1 - (now - s.at) / s.lasts)
-      if (left <= 0) { steps.splice(i, 1); continue }
-      const x = (s.x - c.x + FIELD / 2) * w, z = (s.z - c.y + FIELD / 2) * w, r = s.r * w
-      for (let v = Math.max(0, Math.floor(z - r)); v <= Math.min(P - 1, z + r); v++) for (let u = Math.max(0, Math.floor(x - r)); u <= Math.min(P - 1, x + r); u++) {
-        const e = Math.hypot(u + 0.5 - x, v + 0.5 - z) / r
-        if (e < 1) pressed[v * P + u] = Math.max(pressed[v * P + u], 255 * left * Math.min(1, (1 - e) * 2.5))
-      }
+      if (left <= 0) steps.splice(i, 1); else stamp(pressed, s, left)
     }
+    fresh = false; painted = now
     tP.needsUpdate = true
   }
   return {
     group, material: mat, stats, update, land: L, wet,
     heightAt: L.heightAt,
     /** A foot, a wheel, a body: the grass lies down within r metres and rises again after `lasts` seconds */
-    press(x, z, r = 0.6, amount = 1, lasts = 25) { steps.push({ x, z, r, amount, lasts, at: time.value }); if (steps.length > 500) steps.shift() },
+    press(x, z, r = 0.6, strength = 1, lasts = 25) { steps.push({ x, z, r, amount: strength, lasts, at: time.value }); fresh ||= Math.abs(time.value - painted) > 0.05; if (steps.length > 500) steps.shift() },
+    /** Things that lie in the grass and have to be seen, such as rocks: [{ x, z, r, amount? }]. It stays low there */
+    low(list) { marks = list; fresh = true },
+    /** Less grass for a slower graphics card, at any time: `amount` 1 to 0.1 of the blades (the others grow wider), `reach` in metres */
+    set(part) { if (part.amount !== undefined) amount.value = part.amount; if (part.reach !== undefined) far.value = Math.min(reach, part.reach) },
     /** The square is in points of the heights: (i0, j0) to (i1, j1). Without one, everything is looked at again */
     changed(...square) {
       L.changed(...square)
