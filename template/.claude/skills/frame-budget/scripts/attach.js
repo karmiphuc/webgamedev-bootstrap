@@ -1,6 +1,6 @@
 // Runs in the page before the game does. Finds three's scenes and renderer by itself, holds the game's clock, and hides parts while a picture is drawn.
 (() => {
-  const F = (window.__frame = { scenes: [], renderer: null, drawn: 0, hidden: new Set(), held: false }), raf = window.requestAnimationFrame.bind(window), cancel = window.cancelAnimationFrame.bind(window), now = performance.now.bind(performance)
+  const F = (window.__frame = { scenes: [], renderer: null, drawn: 0, shadows: 0, hidden: new Set(), held: false }), raf = window.requestAnimationFrame.bind(window), cancel = window.cancelAnimationFrame.bind(window), now = performance.now.bind(performance)
   let queue = new Map(), id = 1e9, still = 0
   // three tells its developer tools about every scene
   const tools = window.__THREE_DEVTOOLS__ ?? (window.__THREE_DEVTOOLS__ = new EventTarget())
@@ -12,7 +12,7 @@
     const hook = {
       onBeforeRender(renderer, s, camera, ...more) {
         F.renderer = renderer
-        if (depth++ === 0) { scene.__drawn = (scene.__drawn ?? 0) + 1; F.drawn++ }
+        if (depth++ === 0) { scene.__drawn = (scene.__drawn ?? 0) + 1; F.drawn++ } else F.shadows++
         for (const part of F.hidden) if (part.visible) { part.visible = false; back.push(part) }
         own.onBeforeRender?.call(scene, renderer, s, camera, ...more)
       },

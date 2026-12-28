@@ -102,29 +102,35 @@ async function measure({ views, seconds, blind }) {
   out.clock = step ? 'goes on while timing' : 'stands still'
   const draw = blind ? () => {} : () => F.turn(step), hide = (list) => (on) => { for (const p of list) on ? F.hidden.delete(p) : F.hidden.add(p) }
   const triangles = (top) => { let n = 0; (function walk(q) { if (!q.visible) return; const g = q.geometry; if (g && (q.isMesh || q.isSprite)) { const c = g.index?.count ?? g.attributes?.position?.count ?? 0; n += (Math.min(c, g.drawRange?.count ?? Infinity) / 3) * (q.isInstancedMesh ? q.count : Number.isFinite(g.instanceCount) ? g.instanceCount : 1) } q.children.forEach(walk) })(top); return Math.round(n) }
-  const label = (q) => { if (q.name) return q.name; const m = Array.isArray(q.material) ? q.material[0] : q.material; const named = m?.name || q.children.find((c) => c.name)?.name; return (q.type || q.constructor.name) + (named ? ' ' + named : q.children.length ? ' of ' + q.children.length : m ? ' ' + (q.geometry?.name || q.geometry?.type || '') : '') }
+  const label = (q) => { if (q.name) return q.name.replace(/[-_ .]*\d+$/, '') || q.name; const m = Array.isArray(q.material) ? q.material[0] : q.material; const named = m?.name || q.children.find((c) => c.name)?.name; return (q.type || q.constructor.name) + (named ? ' ' + named : q.children.length ? ' of ' + q.children.length : m ? ' ' + (q.geometry?.name || q.geometry?.type || '') : '') }
   const lights = (q) => q.isLight || q.isCamera || (q.type === 'Object3D' && !q.children.length)
   for (const [name, js] of Object.entries(views)) {
     if (js) await (0, eval)(`(async () => { ${js} })()`)
     for (const s of F.scenes) s.__drawn = 0
     for (let i = 0; i < 4; i++) F.turn(step)
-    const scenes = F.scenes.filter((s) => s.__drawn), parts = new Map()
+    const scenes = F.scenes.filter((s) => s.__drawn), parts = new Map(), size = scenes.map(triangles), main = size.findIndex((t) => t > 0.95 * size.reduce((a, b) => a + b, 0))
     const open = (q, path) => { for (const c of q.children) if (!lights(c) && c.visible) { const n = path + label(c); parts.has(n) ? parts.get(n).push(c) : parts.set(n, [c]) } }
-    scenes.forEach((s, i) => open(s, scenes.length > 1 ? `scene ${s.name || i + 1} / ` : ''))
+    scenes.forEach((s, i) => open(s, scenes.length > 1 && i !== main ? `scene ${s.name || i + 1} / ` : ''))
     // One big box round everything says nothing: open it
     for (let i = 0; i < 3 && parts.size && parts.size < 4; i++) for (const [n, list] of [...parts]) if (list.length === 1 && list[0].children.filter((c) => c.visible && !lights(c)).length > 1) { parts.delete(n); open(list[0], n + ' / ') }
     const all = [...parts.values()].flat(), rows = [], base = { renderer, draw, seconds }
     const whole = await costOf({ ...base, show: hide(all), seconds: seconds * 3 })
     const view = (out.views[name || 'as it starts'] = { picture: whole.bare + whole.cost, processor: whole.cpuBare + whole.cpu, scene: whole.cost, rest: whole.bare, noise: whole.noise, by: whole.by, masked: whole.masked, triangles: all.reduce((n, q) => n + triangles(q), 0), parts: rows })
-    // Lights are not hidden: three would build every program again
+    // How far off can such a number be? What does nothing at all seem to cost?
+    const nothing = []
+    for (let i = 0; i < 4; i++) { const n = await costOf(base); nothing.push(Math.abs(n.cost) + n.noise) }
+    const floor = (view.floor = Math.max(...nothing))
+    // Lights are not hidden: three would build every program again. Their shadow pictures are left as they are instead
     const suns = []
-    for (const s of scenes) s.traverse((q) => { if (q.isLight && q.castShadow && q.shadow) suns.push(q.shadow) })
-    if (suns.length && (gl ? renderer.shadowMap.enabled : true)) { const auto = suns.map((s) => s.autoUpdate); rows.push({ name: '(drawing the shadow pictures)', ...(await costOf({ ...base, show: (on) => suns.forEach((s, i) => { s.autoUpdate = on && auto[i]; if (!on) s.needsUpdate = false }) })) }); suns.forEach((s, i) => (s.autoUpdate = auto[i])) }
+    for (const s of scenes) s.traverse((q) => { if (q.shadow?.camera && (q.castShadow || !q.isLight)) suns.push(q.shadow) })
+    F.shadows = 0; for (let i = 0; i < 8; i++) F.turn(step); view.shadows = F.shadows / 8
+    if (suns.length && (gl ? renderer.shadowMap.enabled : view.shadows)) { const auto = suns.map((s) => s.autoUpdate); rows.push({ name: '(drawing the shadow pictures)', ...(await costOf({ ...base, show: (on) => suns.forEach((s, i) => { s.autoUpdate = on && auto[i]; if (!on) s.needsUpdate = false }) })) }); suns.forEach((s, i) => (s.autoUpdate = auto[i])) }
     const list = [...parts].map(([n, q]) => ({ n, q, t: q.reduce((a, p) => a + triangles(p), 0) })).sort((a, b) => b.t - a.t), few = list.splice(28)
     if (few.length) list.push({ n: `(${few.length} smaller parts together)`, q: few.flatMap((f) => f.q), t: few.reduce((a, f) => a + f.t, 0) })
     for (const { n, q, t } of list) rows.push({ name: n + (q.length > 1 && !n.startsWith('(') ? ' x' + q.length : ''), triangles: t, ...(await costOf({ ...base, show: hide(q) })) })
     // Pixels or shapes? A quarter of the pixels tells
     if (!blind) { const ratio = renderer.getPixelRatio(); renderer.setPixelRatio(ratio / 2); F.turn(step); F.turn(step); const less = await costOf({ ...base, seconds }); renderer.setPixelRatio(ratio); F.turn(step); view.quarter = less.bare; F.turn(step) }
+    for (const r of rows) r.noise = Math.max(r.noise, floor)
     rows.sort((a, b) => b.cost - a.cost)
   }
   F.release()
@@ -136,13 +142,17 @@ function report(r) {
   if (/swiftshader|llvmpipe|basic render/i.test(r.card)) console.log('NO GRAPHICS CARD: this is drawn by the processor. The order of the parts may still be of use, the times are not.')
   if (o.card === 'slow' && /RTX|RX \d|Arc/i.test(r.card)) console.log('You asked for the slow card and got the fast one. This computer may have only one.')
   for (const [name, v] of Object.entries(r.views)) {
-    console.log(`\n${name}: ${short(v.picture)} ms of the card for a picture, ${short(v.processor)} ms of the processor to order it (${v.triangles.toLocaleString('en')} triangles)`)
+    console.log(`\n${name}: ${short(v.picture)} ms of the card for a picture, ${short(v.processor)} ms of the processor (the game's own turn and the orders to draw; ${v.triangles.toLocaleString('en')} triangles)`)
     if (v.masked) console.log('  The card has no clock that can be trusted, and here the processor is the slower one. The card needs LESS than these numbers say, and a part may cost more than it seems.')
     console.log('  card ms   of the picture   processor ms   triangles')
-    const row = (n, c) => console.log('  ' + short(c.cost).padStart(7) + (Math.round((100 * c.cost) / v.picture) + ' %').padStart(17) + short(c.cpu ?? 0).padStart(15) + (c.triangles === undefined ? '' : c.triangles.toLocaleString('en')).padStart(12) + '   ' + n + (Math.abs(c.cost) <= c.noise ? '   (too small to tell, may be off by ' + short(c.noise) + ')' : ''))
-    for (const p of v.parts) row(p.name, p)
+    const row = (n, c) => console.log('  ' + short(c.cost).padStart(7) + (Math.round((100 * c.cost) / v.picture) + ' %').padStart(17) + short(c.cpu ?? 0).padStart(15) + (c.triangles === undefined ? '' : c.triangles.toLocaleString('en')).padStart(12) + '   ' + n)
+    const clear = v.parts.filter((p) => p.cost > p.noise), rest = v.parts.filter((p) => p.cost <= p.noise)
+    for (const p of clear) row(p.name, p)
+    if (rest.length) console.log(`  ${rest.length} more parts are too small to tell apart from nothing (under ${short(v.floor)} ms each)`)
     row('(all that is left without the scene: sky, glow, sharpening, copying)', { cost: v.rest, cpu: 0, noise: 0 })
     if (v.quarter) { const pixels = Math.min(1, Math.max(0, ((v.picture - v.quarter) / v.picture) * (4 / 3))); console.log(`  With a quarter of the pixels: ${short(v.quarter)} ms. So about ${Math.round(pixels * 100)} % goes with the pixels (size, layers, light), the rest with shapes and fixed work.`) }
+    const busy = [...v.parts].sort((a, b) => b.cpu - a.cpu).filter((p) => p.cpu > Math.max(0.15, 0.04 * v.processor)).slice(0, 6)
+    if (busy.length) console.log('  Dearest for the processor: ' + busy.map((p) => `${p.name} ${short(p.cpu)}`).join(', ') + ' ms')
     console.log('  Parts hide each other, so they need not add up. Next: ' + (v.processor > v.picture ? 'the processor is the slower one. Fewer or merged objects, less to update.' : 'the dearest part. Halve it, look, and measure again.'))
   }
   if (r.errors.length) console.log('\nThe page reported errors: ' + r.errors.slice(0, 3).join(' | '))
@@ -157,7 +167,7 @@ function judge(r, b = budget) {
       const got = v.parts.filter((p) => p.name.includes(part))
       if (!got.length) { if (!Object.values(r.views).some((w) => w.parts.some((p) => p.name.includes(part)))) late.push(`${name}: no part is called "${part}"`); continue }
       const sum = got.reduce((a, p) => a + p.cost, 0), off = Math.max(...got.map((p) => p.noise))
-      if (sum - off > ms) late.push(`${name}: ${part} takes ${short(sum)} ms, budget ${ms}`)
+      if (sum - Math.min(off, ms * 0.15) > ms) late.push(`${name}: ${part} takes ${short(sum)} ms, budget ${ms}`)
     }
   }
   return [...new Set(late)]

@@ -16,6 +16,8 @@
  */
 export async function costOf({ renderer, draw, show = () => {}, seconds = 0.35 }) {
   const mid = (list) => [...list].sort((x, y) => x - y)[list.length >> 1] ?? 0
+  // the clock in the page has coarse steps: the mean of the middle half is finer than the middle one
+  const mean = (list) => { const s = [...list].sort((x, y) => x - y).slice(list.length >> 2, Math.ceil(list.length * 0.75)); return s.reduce((a, b) => a + b, 0) / (s.length || 1) }
   const spread = (list) => { const m = mid(list); return list.length > 2 ? (1.86 * mid(list.map((v) => Math.abs(v - m)))) / Math.sqrt(list.length) : Infinity }
   const clock = renderer.isWebGLRenderer ? webgl(renderer) : webgpu(renderer), cpus = { true: [], false: [] }
   const picture = (on) => { show(on); clock.before(); const t = performance.now(); draw(); cpus[on].push(performance.now() - t); clock.after() }
@@ -27,7 +29,7 @@ export async function costOf({ renderer, draw, show = () => {}, seconds = 0.35 }
     await clock.wait()
     const each = (performance.now() - from) / 2, room = (seconds * 1000) / each
     cpus.true.length = cpus.false.length = 0
-    const cpu = () => ({ cpu: mid(cpus.true) - mid(cpus.false), cpuBare: mid(cpus.false) })
+    const cpu = () => ({ cpu: mean(cpus.true) - mean(cpus.false), cpuBare: mean(cpus.false) })
     if (clock.precise) {
       const n = Math.max(8, Math.min(48, Math.round(room))) & ~1
       clock.start()
