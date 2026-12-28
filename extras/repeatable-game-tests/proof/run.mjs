@@ -51,8 +51,8 @@ for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(130))
 
 const began = Date.now(), seconds = (from = began) => ((Date.now() - from) / 1000).toFixed(0) + ' s'
 let faults = 0
-const news = new Set()
-const say = (state, name, what) => { if (state === 'FAIL') faults++; if (state === 'CHANGED' || state === 'UNSURE') news.add(name); console.log(state.padEnd(8) + name.padEnd(7) + what) }
+const news = new Map()
+const say = (state, name, what) => { if (state === 'FAIL') faults++; if (state === 'CHANGED' || state === 'UNSURE') news.set(state, (news.get(state) ?? new Set()).add(name)); console.log(state.padEnd(8) + name.padEnd(7) + what) }
 console.log(`Against ${base.slice(0, 7)} (${git('log', '-1', '--format=%s', base).slice(0, 60)}): ${changed.length} files differ, ${mine.length} of them of the game`)
 const shared = game.shared ?? []
 const packages = changed.filter(f => game.uncompared?.test(f) || shared.some(s => f.startsWith(s + '/')) || /(^|\/)(package(-lock)?\.json|pnpm-lock\.yaml|yarn\.lock)$/.test(f))
@@ -134,6 +134,6 @@ await Promise.all(only.map(name => checks[name]().catch(e => say('FAIL', name, '
 const unseen = SCENES.filter(s => !shown.includes(s)), skipped = ALL.filter(c => !only.includes(c))
 if (mine.length && only.includes('eye') && unseen.length) console.log('Not looked at: ' + unseen.join(', ') + ' (--full or --scenes)')
 if (skipped.length) console.log('Not run: ' + skipped.join(', '))
-const also = news.size ? 'CHANGED: ' + [...news].join(', ') : ''
+const also = [...news].map(([state, names]) => state + ': ' + [...names].join(', ')).join('. ')
 console.log((faults ? `${faults} faults${also && '. ' + also}` : also || 'Nothing changed in what was looked at') + `, ${seconds()}`)
 process.exit(faults ? 1 : news.size ? 3 : 0)
