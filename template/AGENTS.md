@@ -79,8 +79,9 @@ docs/          brief, fidelity, art direction, assets, testing, decisions, evide
 11. **Look at it.** Tests prove behaviour, not appearance. For any visual change, run
     `npm run evidence`, open the images, and write what you checked in the evidence review.
 12. **Speed is a requirement with a number.** Before anything new is drawn, agree what it may cost: the picture 16.7 ms on
-    the weakest computer people will play on, one feature a tenth of that. Measure before and after (`frame-budget` skill).
-    Good looks over the budget are not done.
+    the weakest computer people will play on, one feature a tenth of that. Good looks over the budget are not done.
+    three.js games measure before and after with the `frame-budget` skill. It cannot time canvas and Phaser games: there use
+    the browser's own profiler, and say what was measured and on which computer.
 
 ## 4. Definition of done (copy into your final message and tick it)
 
@@ -90,7 +91,7 @@ docs/          brief, fidelity, art direction, assets, testing, decisions, evide
 - [ ] New assets: provenance entry, `npm run assets -- hash`, `npm run assets -- credits`, style gate passed
 - [ ] Save shape changed: `SCHEMA` bumped, migration added, old-save fixture committed
 - [ ] Visual change: evidence captured, looked at, and `docs/evidence/v<version>/REVIEW.md` written (the PR gate requires it)
-- [ ] Something new is drawn (three.js games): `frame-budget` run on a real graphics card, times before and after and the card's name in the PR. No card here? Say that it was NOT timed
+- [ ] Something new is drawn (three.js games): `frame-budget` run on a real graphics card, and the line "Timed on: …" in REVIEW.md. No card here? Write "Not timed: …" (the PR gate requires one of them)
 - [ ] Default changed (stack, renderer, asset policy, budgets): decision record in `docs/decisions/`
 - [ ] `npm run pr-gate` passes; PR description lists player-visible change, checks, design choices, limits
 - [ ] Docs: FIDELITY row updated; ART_DIRECTION if the look changed; decision record if architecture changed

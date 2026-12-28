@@ -156,6 +156,14 @@ if (visualChanged.length) {
     else if (!fresh.length && !/no visible change/i.test(verdict[1])) problems.push(`${review}: its images are older than this change; capture new ones, or write "Accept: no visible change" when the captures came out the same`);
     else good = `${review} (${fresh.length} new of ${present.length} image(s), verdict: ${verdict[1].trim().slice(0, 60)})`;
   }
+  // Speed is a requirement with a number (charter, 1): in a three.js game a changed renderer is timed, or the review says that it was not
+  let three = false;
+  try { three = JSON.parse(show(head, "game.config.json")).renderer === "three"; } catch { /* no such file: other checks say so */ }
+  if (good && three && visualChanged.some((f) => f.startsWith("src/render/"))) {
+    const said = reviews.map((r) => show(head, r)).some((t) => /^\W*timed on\b[^\n]*\d\s*ms\b/im.test(t) || /^\W*not timed\W+\w[^\n]{7,}/im.test(t));
+    if (said) passes.push("the renderer changed, and the review says what it costs");
+    else failures.push('src/render changed, but no line in REVIEW.md says what it costs. Run the frame-budget skill and write "Timed on: <graphics card>, before 4.1 ms, after 4.3 ms", or "Not timed: <why>"');
+  }
   if (good) passes.push(`visual change reviewed: ${good}`);
   else
     failures.push(

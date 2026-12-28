@@ -11,8 +11,9 @@
  * seconds         how long it may take, about
  * returns { cost, bare, noise, cpu, cpuBare, each, by, masked }
  *   cost, bare    ms of the card for the thing, and for the picture without it. noise: how far such numbers can be off
- *   cpu, cpuBare  the same for the processor, while it gives the orders to draw
- *   by            'card' (its own clock) or 'wall'. masked: by the wall, and the processor was the slower one, so cost is only a lower limit
+ *   cpu, cpuBare  the same for the processor, without the longest pictures. cpuAll, cpuWorst: the whole picture with the thing, mean and longest
+ *   by            'card' (its own clock) or 'wall'. The wall counts the processor's share as well.
+ *                 masked: by the wall, and the processor was the slower one, so cost is only a lower limit
  */
 export async function costOf({ renderer, draw, show = () => {}, seconds = 0.35 }) {
   const mid = (list) => [...list].sort((x, y) => x - y)[list.length >> 1] ?? 0
@@ -29,7 +30,7 @@ export async function costOf({ renderer, draw, show = () => {}, seconds = 0.35 }
     await clock.wait()
     const each = (performance.now() - from) / 2, room = (seconds * 1000) / each
     cpus.true.length = cpus.false.length = 0
-    const cpu = () => ({ cpu: mean(cpus.true) - mean(cpus.false), cpuBare: mean(cpus.false) })
+    const cpu = () => ({ cpu: mean(cpus.true) - mean(cpus.false), cpuBare: mean(cpus.false), cpuAll: cpus.true.reduce((a, b) => a + b, 0) / (cpus.true.length || 1), cpuWorst: Math.max(0, ...cpus.true) })
     if (clock.precise) {
       const n = Math.max(8, Math.min(48, Math.round(room))) & ~1
       clock.start()
@@ -45,35 +46,57 @@ export async function costOf({ renderer, draw, show = () => {}, seconds = 0.35 }
     const run = async (on) => { const t = performance.now(); for (let i = 0; i < n; i++) picture(on); await clock.wait(); return (performance.now() - t) / n }
     for (let i = 0; i < 3; i++) { bare.push(await run(false)); full.push(await run(true)) }
     const low = Math.min(...bare), c = cpu()
-    return { cost: Math.min(...full) - low, bare: low, noise: Math.max(mid(bare) - low, mid(full) - Math.min(...full)), ...c, each, by: 'wall', masked: c.cpuBare > 0.7 * low }
+    return { cost: Math.min(...full) - low, bare: low, noise: Math.max(mid(bare) - low, mid(full) - Math.min(...full)), ...c, each, by: 'wall', masked: c.cpuAll > 0.7 * Math.min(...full) || c.cpuBare > 0.7 * low }
   } finally {
     clock.stop()
     show(true)
   }
 }
 
+// three's own clock changed with nearly every version and leaves out compute passes. So each pass gets its two marks here
 function webgpu(renderer) {
-  const back = renderer.backend, { info } = renderer, nodeFrame = renderer._nodes?.nodeFrame, device = back.device, tracked = back.trackTimestamp
+  const { info } = renderer, nodeFrame = renderer._nodes?.nodeFrame, device = renderer.backend.device
   if (!device) throw new Error('budget.js: this WebGPURenderer runs on WebGL 2 here, which cannot be timed')
-  let ends = []
+  const SIZE = 4096, own = Object.getOwnPropertyDescriptor(device, 'createCommandEncoder')
+  let sets = [], owner = [], pictures = 0, on = false
+  const mark = (d) => {
+    const i = owner.push(pictures) - 1, at = (i * 2) % SIZE
+    if (!at) sets.push(device.createQuerySet({ type: 'timestamp', count: SIZE }))
+    return Object.create(d ?? {}, { timestampWrites: { value: { querySet: sets.at(-1), beginningOfPassWriteIndex: at, endOfPassWriteIndex: at + 1 } } })
+  }
+  const stop = () => { if (!on) return; on = false; own ? Object.defineProperty(device, 'createCommandEncoder', own) : delete device.createCommandEncoder }
   return {
     // Apple's cards work on the shapes of one picture and the pixels of another at once, and their clock counts that time twice
-    precise: renderer.hasFeature('timestamp-query') && device.adapterInfo?.vendor !== 'apple',
+    precise: device.features.has('timestamp-query') && device.adapterInfo?.vendor !== 'apple',
     wait: () => device.queue.onSubmittedWorkDone(),
     // Three draws a pass once for each frame it counts, and counts them itself only once for each picture on the screen
     before() { if (nodeFrame) { nodeFrame.update(); info.frame = nodeFrame.frameId } },
-    after() { ends.push(info.frame) },
-    start() { ends = [info.frame]; back.trackTimestamp = true },
+    after() { pictures++ },
+    start() {
+      sets = []; owner = []; pictures = 0; on = true
+      const make = device.createCommandEncoder
+      device.createCommandEncoder = (...how) => {
+        const e = make.apply(device, how)
+        for (const pass of ['beginRenderPass', 'beginComputePass']) { const begin = e[pass]; e[pass] = (d) => begin.call(e, on ? mark(d) : d) }
+        return e
+      }
+    },
     async read() {
-      await renderer.resolveTimestampsAsync('render')
-      const time = Array(ends.length - 1).fill(-1), pool = back.timestampQueryPool?.render
-      for (const [uid, ms] of pool?.timestamps ?? []) {
-        const f = +uid.slice(uid.lastIndexOf(':f') + 2), k = ends.findIndex((e, i) => i > 0 && f <= e && f > ends[i - 1]) - 1
-        if (k >= 0) time[k] = Math.max(0, time[k]) + ms
+      stop()
+      const time = Array(pictures).fill(-1)
+      for (const [n, set] of sets.entries()) {
+        const first = (n * SIZE) / 2, count = Math.min(SIZE, (owner.length - first) * 2), size = count * 8
+        const raw = device.createBuffer({ size, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC }), out = device.createBuffer({ size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ })
+        const e = device.createCommandEncoder()
+        e.resolveQuerySet(set, 0, count, raw, 0); e.copyBufferToBuffer(raw, 0, out, 0, size); device.queue.submit([e.finish()])
+        await out.mapAsync(GPUMapMode.READ)
+        const t = new BigInt64Array(out.getMappedRange())
+        for (let i = 0; i < count; i += 2) { const k = owner[first + i / 2]; if (k < pictures) time[k] = Math.max(0, time[k]) + Math.max(0, Number(t[i + 1] - t[i]) / 1e6) }
+        raw.destroy(); out.destroy(); set.destroy()
       }
       return time
     },
-    stop() { back.trackTimestamp = tracked },
+    stop,
   }
 }
 

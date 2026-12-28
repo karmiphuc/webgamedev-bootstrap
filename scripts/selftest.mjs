@@ -483,21 +483,44 @@ try {
   const frame = join(ROOT, "template/.claude/skills/frame-budget/scripts/frame.mjs");
   expect("F frame budget: the tool starts and explains itself", node([frame, "--help"], ROOT), { text: /--prove/ });
   if (only.includes("three") && !fast) {
-    // Does it tell the truth? One heavy part is planted in a new game: it must come out as the dearest, and break its budget. No graphics card needed
-    const dir = join(work, "three-game"), out = join(work, "frame.json"), file = join(dir, "src/render/three.ts");
+    // Does it tell the truth? Faults are planted in a new game, and the tool has to notice each of them. No graphics card needed
+    const dir = join(work, "three-game"), out = join(work, "frame.json"), file = join(dir, "src/render/three.ts"), rules = join(dir, "src/sim/sim.ts");
     const run = (...more) => node([join(dir, ".claude/skills/frame-budget/scripts/frame.mjs"), dir, "--query", "new", "--size", "640x360", "--seconds", "0.6", "--json", out, "--args=--use-angle=swiftshader --enable-unsafe-swiftshader" + (process.getuid?.() === 0 ? " --no-sandbox" : ""), ...more], dir);
-    const dearest = () => JSON.parse(readFileSync(out, "utf8")).views["as it starts"].parts[0]?.name;
-    writeFileSync(join(dir, "frame.json"), JSON.stringify({ budget: { picture: 1000 } }));
-    expect("F frame budget: a new game is within a wide budget, and the check can fail", run("--check", "--prove"), { text: /Within the budget[^]*ok +an impossible[^]*ok +a clock that sees nothing/, notText: /MISS/ });
-    const source = readFileSync(file, "utf8"), place = "scene.add(ground);";
-    if (source.split(place).length !== 2) throw new Error("no place to plant the heavy part");
-    writeFileSync(file, source.replace(place, place + `
-  { const weight = new THREE.Group(); weight.name = "planted weight"; for (let i = 0; i < 30; i++) weight.add(new THREE.Mesh(new THREE.SphereGeometry(3, 200, 100), new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.1 }))); scene.add(weight); }`));
-    writeFileSync(join(dir, "frame.json"), JSON.stringify({ budget: { picture: 1000, parts: { "planted weight": 1 } } }));
-    expect("F frame budget: a planted heavy part breaks its budget", run("--check"), { status: 1, text: /planted weight takes [\d.]+ ms, budget 1/ });
-    const first = String(dearest());
-    expect("F frame budget: the planted part comes out as the dearest", { status: 0, stdout: `dearest: ${first}` }, { text: /dearest: planted weight/ });
-    git(dir, "checkout", "-q", "src/render/three.ts"); rmSync(join(dir, "frame.json"));
+    const first = () => ({ status: 0, stdout: "dearest: " + JSON.parse(readFileSync(out, "utf8")).views["as it starts"].parts[0]?.name });
+    const budget = (b, more = {}) => writeFileSync(join(dir, "frame.json"), JSON.stringify({ ...more, budget: { picture: 1000, ...b } }));
+    const plant = (path, place, text) => { const was = readFileSync(path, "utf8"); if (was.split(place).length !== 2) throw new Error("no place to plant: " + place); writeFileSync(path, was.replace(place, place + text)); return () => writeFileSync(path, was); };
+    const NAME = "F frame budget: ", ground = "scene.add(ground);";
+    budget({});
+    expect(NAME + "without a graphics card nothing is judged", run("--check"), { status: 2, text: /NOT JUDGED/, notText: /Within the budget/ });
+    expect(NAME + "a new game is within a wide budget, and the check can fail", run("--check", "--prove", "--software"), { text: /Within the budget[^]*picture is noticed[^]*processor is noticed[^]*part is noticed[^]*sees nothing is noticed/, notText: /MISS/ });
+    expect(NAME + "a view that does not exist is no pass", run("--check", "--software", "--view", "nosuch"), { status: 2, text: /no view called/ });
+    let undo = plant(file, ground, `
+  { const weight = new THREE.Group(); weight.name = "planted weight"; for (let i = 0; i < 30; i++) weight.add(new THREE.Mesh(new THREE.SphereGeometry(3, 200, 100), new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.1 }))); scene.add(weight); }`);
+    budget({ parts: { "planted weight": 1 } });
+    expect(NAME + "a planted heavy part breaks its budget", run("--check", "--software"), { status: 1, text: /planted weight takes [\d.]+ ms, budget 1/ });
+    expect(NAME + "the planted part comes out as the dearest", first(), { text: /dearest: planted weight/ });
+    undo();
+    // Two triangles, but they cover the screen with work, among many small parts with more triangles
+    undo = plant(file, ground, `
+  for (let i = 0; i < 40; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), new THREE.MeshBasicMaterial()); m.name = "small " + String.fromCharCode(65 + (i % 26)) + (i > 25 ? "z" : "y"); scene.add(m); }
+  { const water = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, vertexShader: "void main() { gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "void main() { float a = gl_FragCoord.x; for (int i = 0; i < 400; i++) a = sin(a * 1.3 + 0.1); gl_FragColor = vec4(a, 0., 1., 0.3); }" })); water.name = "water"; water.frustumCulled = false; scene.add(water); }`);
+    budget({});
+    run(); expect(NAME + "a dear part with two triangles keeps its name", first(), { text: /dearest: water/ });
+    undo();
+    // The rules of the game count for the processor, even though its clock stands still while the parts are timed
+    undo = plant(rules, "step(): StepEvent[] {", `
+    let a = 1; for (let i = 0; i < 3e6; i++) a = Math.sin(a + i); if (a > 2) throw new Error("never");`);
+    budget({ processor: 8 });
+    expect(NAME + "slow rules break the budget of the processor", run("--check", "--software"), { status: 1, text: /ms of the processor, budget 8/ });
+    undo(); rmSync(join(dir, "frame.json"));
+    // The gate asks what a changed renderer costs
+    const review = (speed) => { git(dir, "switch", "-q", "-C", "speed", "main"); appendFileSync(file, "\n// changed\n"); mkdirSync(join(dir, "docs/evidence/v9"), { recursive: true }); cpSync(join(dir, "public/assets/sprites/atlas.png"), join(dir, "docs/evidence/v9/new.png")); writeFileSync(join(dir, "docs/evidence/v9/REVIEW.md"), `![a](new.png)\n\n${speed}\n\n## Verdict\n\nAccept, looks the same.\n`); commit(dir, "speed"); return node(["tools/pr-gate.mjs", "--base", "main"], dir); };
+    git(dir, "checkout", "-q", ".");
+    expect("D PR gate: a changed three.js renderer without a word about its speed", review(""), { status: 1, text: /says what it costs/ });
+    expect("D PR gate: the empty line of the template does not count", review("Timed on: <graphics card>, before … ms, after … ms    (or: Not timed: <why>)"), { status: 1, text: /says what it costs/ });
+    expect("D PR gate: with the times it passes", review("Timed on: Apple M4, before 4.1 ms, after 4.3 ms"), { text: /pr-gate passed/ });
+    expect("D PR gate: so does an honest no", review("Not timed: no graphics card here"), { text: /pr-gate passed/ });
+    git(dir, "switch", "-q", "main");
   }
   if (only.includes("canvas")) {
     // Old against new, without a browser: the engine starts, its settings fit the template, planted faults are found

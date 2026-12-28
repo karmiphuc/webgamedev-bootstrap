@@ -36,6 +36,9 @@ Approved baseline vX.Y · reference capture (kept privately in reference/)
 - [ ] equipment attached in all facings
 - [ ] HUD clear of the action on all viewports
 
+## Speed (three.js games, when src/render changed: the PR gate looks for this line)
+Timed on: <graphics card>, before … ms, after … ms    (or: Not timed: <why>)
+
 ## Verdict
 
 Accept / accept with follow-ups (#issues) / reject — one line, on the line after the heading
