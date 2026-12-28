@@ -68,6 +68,14 @@ Every game carries `docs/CHARTER.md` with three tiers:
 | [TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md) | why the tests are shaped this way |
 | [GENRE_MODULES.md](docs/GENRE_MODULES.md) | MOBA, ARPG, tactics, management, crew-sim, shooter checklists |
 
+## Extras
+
+Not copied into games, and no game needs them: tools with their own instructions, for when the owner asks.
+
+| Extra | For |
+| --- | --- |
+| [repeatable-game-tests](extras/repeatable-game-tests/SKILL.md) | What did this change do? Old against new: rules to the last bit, pictures dot by dot, proved by planted faults. For games from this kit one command sets it up; it fits other browser games, too |
+
 ## Maintaining the bootstrap
 
 ```sh

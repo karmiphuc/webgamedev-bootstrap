@@ -56,6 +56,7 @@ webgamedev-bootstrap/
 │  ├─ .claude/skills     import-asset, use-patina, use-susuki, visual-review, clone-recon, add-content, devblog
 │  └─ .github/           CI: gate → soak → browser tests → policy-gated Pages deploy → live verify
 ├─ presets/phaser, presets/three   renderer overlays (+ pinned lockfiles)
+├─ extras/               optional tools with their own instructions, not copied into games
 ├─ scripts/selftest.mjs  generates every preset and runs its full gate
 └─ docs/                 this design, lessons, visual guide, testing strategy, sourcing, clone playbook, genres
 ```
