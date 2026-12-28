@@ -6,12 +6,12 @@
 //   node frame.mjs GAMEFOLDER --prove      proves that --check can fail: an impossible budget and a clock that sees nothing
 //
 //   --card slow        the second, small graphics chip that many Windows PCs have. Do not judge a game only on a fast card
-//   --url URL          a page that is served already, instead of the folder       --query "a=1&b=2"
+//   --url URL          a page that is served already, instead of the folder       --page demos/one/index.html   --query "a=1&b=2"
 //   --start "js"       run this first, for example a click on Start               --ready "js"   wait until this is true
 //   --view NAME        only this view of frame.json                               --size 1920x1080   --seconds 0.35 for each part
 //   --json FILE        the numbers as a file                                      --headed   --args="--flag --flag"
 //
-// frame.json in the game folder is optional: { "query", "start", "ready", "views": { "low": "js", "high": "js" },
+// frame.json in the game folder is optional: { "page", "query", "start", "ready", "views": { "low": "js", "high": "js" },
 //   "budget": { "picture": 16.7, "processor": 8, "parts": { "grass": 1.67 } } }
 import { existsSync, readFileSync, writeFileSync, createReadStream, statSync } from 'node:fs'
 import { createServer as http } from 'node:http'
@@ -21,7 +21,7 @@ import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 
 const text = { type: 'string' }, flag = { type: 'boolean' }
-const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { check: flag, prove: flag, card: text, url: text, query: text, start: text, ready: text, view: text, size: text, seconds: text, json: text, headed: flag, args: text, help: flag } })
+const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { check: flag, prove: flag, card: text, url: text, page: text, query: text, start: text, ready: text, view: text, size: text, seconds: text, json: text, headed: flag, args: text, help: flag } })
 const stop = (why, code = 2) => { console.error(why); process.exit(code) }
 const here = import.meta.dirname, root = resolve(positionals[0] ?? '.')
 if (o.help) stop(readFileSync(import.meta.filename, 'utf8').split('\nimport ')[0].split('\n').filter((l) => l.startsWith('//')).map((l) => l.slice(3)).join('\n'), 0)
@@ -31,9 +31,9 @@ const [width, height] = (o.size ?? '1920x1080').split('x').map(Number), seconds 
 const budget = { picture: 16.7, ...set.budget }
 
 // The game's own copies of Playwright and Vite
-const need = createRequire(join(root, 'package.json')), find = (n) => { try { return need.resolve(n) } catch { return null } }
-const play = ['playwright-core', 'playwright', '@playwright/test'].map(find).find(Boolean)
-if (!play) stop('The game has no Playwright. In a folder of its own or in the game: npm i -D playwright-core')
+const need = createRequire(join(root, 'package.json')), find = (n, from = need) => { try { return from.resolve(n) } catch { return null } }
+const play = [root, process.cwd(), here].flatMap((d) => ['playwright-core', 'playwright', '@playwright/test'].map((n) => find(n, createRequire(join(d, 'package.json'))))).find(Boolean)
+if (!play) stop('No Playwright in the game or in this folder. Run it from any folder that has it: npm i playwright-core')
 const { chromium } = need(play)
 
 // One program at a time on the graphics card: two at once can bring down the driver, and no time is worth anything. The lock is that of repeatable-game-tests
@@ -65,7 +65,7 @@ async function serve() {
 
 const short = (v) => (Math.abs(v) < 0.005 ? '0.00' : v.toFixed(2)), over = []
 async function look() {
-  base ??= await serve()
+  base ??= new URL(o.page ?? set.page ?? '', await serve()).href
   const slow = o.card === 'slow' ? ['--force_low_power_gpu', '--force-low-power-gpu', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'] : ['--force_high_performance_gpu', '--force-high-performance-gpu']
   const own = process.env.PLAYWRIGHT_CHROMIUM_PATH
   browser = await chromium.launch({ ...(own ? { executablePath: own } : { channel: process.env.BROWSER || 'chrome' }), headless: !o.headed, args: ['--enable-webgpu-developer-features', ...slow, ...(o.args ?? '').split(' ').filter(Boolean)] })
