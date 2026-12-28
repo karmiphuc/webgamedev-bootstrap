@@ -121,7 +121,7 @@ export function createGrass({ land, colour, sun, density = 130, full = 42, reach
     const root = vec3(xz.x, L.height(xz), xz.y).toVar(), d = length(root.sub(cameraPosition)).toVar(), f = clamp(pow(float(full).div(d), FALL), 0.0005, 1).toVar()
     const c = L.cover(xz).level(0).toVar(), n = L.normal(xz).toVar(), clump = texture(tZ, xz.div(9.5)).level(0).toVar(), broad = texture(tZ, xz.div(37)).level(0)
     const calm = smoothstep(18, 120, d).toVar()
-    const keep = smoothstep(0, 0.16, f.sub(b.z).div(f)).mul(smoothstep(0.42, 0.68, c.y.add(b.w.sub(0.5).mul(0.36)))).mul(smoothstep(reach, reach * 0.84, d)).toVar()
+    const keep = smoothstep(0, 0.16, f.sub(b.z).div(f)).mul(smoothstep(0, 0.1, smoothstep(0.08, 0.74, c.y).mul(1.12).sub(b.w).sub(0.01))).mul(smoothstep(reach, reach * 0.84, d)).toVar()
     let press = float(0)
     if (trample) {
       const q = xz.sub(centre), inside = max(q.x.abs(), q.y.abs()).lessThan(FIELD / 2 - 1)

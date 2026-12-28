@@ -38,9 +38,9 @@ export const bare = (x, z) => {
   let b = steps(x, z)?.flat ?? 0
   for (const p of PLOTS) if (Math.abs(x - p.x) < 40 && Math.abs(z - p.z) < 40) b = Math.max(b, 1 - smooth(-3.2, 0.9, inPlot(p, x, z) + 1.6 * n2(x / 3.1, z / 3.1)))
   if (!b) return 0
-  // a field nobody has swept: stubble nearly everywhere, weeds in patches, naked earth only here and there
+  // a field nobody has swept: thin stubble everywhere, weeds in patches, the earth showing between
   const weeds = smooth(-0.22, 0.3, n3(x / 9, z / 9) + 0.55 * n1(x / 3.4, z / 3.4))
-  return b * lerp(0.86, 0.3, weeds)
+  return b * lerp(0.7, 0.28, weeds)
 }
 export const tall = (x, z) => steps(x, z)?.bank ?? 0
 export const burnt = (x, z) => { let b = 0; for (const [cx, cz, r] of craters) { const d = Math.hypot(x - cx, z - cz); if (d < 12) b = Math.max(b, (1 - smooth(r * 0.9, r * 2.7, d + 2 * n1(x / 2.3, z / 2.3))) * lerp(1, 0.62, smooth(r * 0.8, r * 1.6, d))) } return b }
