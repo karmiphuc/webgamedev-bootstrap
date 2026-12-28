@@ -6,7 +6,7 @@ import { grassColour, noiseTexture } from './grass.js'
 const plain = (r, g, b, srgb) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t }
 
 /** pictures: { straw, green, soil, ash, strawN, soilN } as loaded textures that repeat. Any may be missing: that layer is then flat colour. */
-export function createGround({ land, mood, pictures = {}, soil = [0.322, 0.25, 0.148], ash = [0.105, 0.08, 0.058] }) {
+export function createGround({ land, mood, pictures = {}, soil = mood.soil ?? [0.322, 0.25, 0.148], ash = [0.105, 0.08, 0.058] }) {
   const tZ = noiseTexture(), centre = uniform(new THREE.Vector3()), reach = uniform(150), sun = uniform(new THREE.Vector3(...mood.sun).normalize())
   const grey = plain(128, 128, 128, true), even = plain(128, 128, 255), pic = (k) => pictures[k] ?? (k.endsWith('N') ? even : grey)
   const tS = new THREE.DataTexture(land.soil, land.count, land.count)
