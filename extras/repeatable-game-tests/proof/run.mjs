@@ -5,7 +5,7 @@
 //   rules   seeded battles without a browser: the same course to the last bit, or from which part on not
 //   eye     fixed pictures, compared dot by dot, and one sheet of what changed. What differs is taken twice (--once: not),
 //           and is UNSURE if a version differs from itself, or if no scene was chosen
-// FAIL is a fault, exit code 1. CHANGED is a fact, exit code 3: right if you meant it. 0: nothing changed. What this game is like stands in game.mjs beside this file.
+// FAIL is a fault, exit code 1. CHANGED is a fact, exit code 3: right if you meant it. UNSURE has 3, too. 0: nothing changed. What this game is like stands in game.mjs beside this file.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { constants, setPriority } from 'node:os'
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, renameSync, rmSync, rmdirSync, statSync, symlinkSync, unlinkSync, utimesSync, writeSync } from 'node:fs'
@@ -36,7 +36,7 @@ try { git('check-ignore', '-q', join(root, '.cache/proof/x')) } catch { stop('Pu
 
 let base
 try { base = o.base ? git('rev-parse', '--verify', o.base + '^{commit}') : git('merge-base', 'HEAD', game.main) } catch { stop('No version called ' + (o.base ?? game.main) + '. Is there a first commit?') }
-const differ = from => [...new Set((git('diff', '--name-only', '--no-renames', from) + '\n' + git('ls-files', '--others', '--exclude-standard')).split('\n'))].filter(Boolean)
+const differ = from => [...new Set((git('diff', '--name-only', '--no-renames', from) + '\n' + git('ls-files', '--others', '--exclude-standard', '--full-name', ':/')).split('\n'))].filter(Boolean)
 if (!o.base && base === git('rev-parse', 'HEAD') && !differ(base).some(f => game.files.test(f))) try { base = git('rev-parse', '--verify', 'HEAD~1') } catch { stop('Nothing is changed and there is only one commit. To compare it with itself: --base HEAD') }
 const changed = differ(base), mine = changed.filter(f => game.files.test(f))
 const shown = o.scenes !== undefined ? pick(o.scenes, SCENES, 'scene') : o.full ? SCENES : game.eye?.everyday(mine) ?? []
