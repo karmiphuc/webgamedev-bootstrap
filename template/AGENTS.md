@@ -28,6 +28,7 @@ Then, as needed: [FIDELITY](docs/FIDELITY.md) (reference vs delivered),
 | Browser tests only | `npm run test:e2e` | builds, then tests the built artifact |
 | Visual evidence for review | `npm run evidence` | screenshots in `docs/evidence/v<version>/` |
 | Asset gate / tools | `npm run assets -- validate \| hash \| add \| credits \| inspect \| sheet` | see docs/ASSETS.md |
+| What is slow? (three.js games, on a computer with a graphics card) | `node .claude/skills/frame-budget/scripts/frame.mjs . --query new` | the parts of the picture, the dearest first; `--check` fails over the budget |
 | Before opening a PR | `npm run pr-gate` | `pr-gate passed` (locked files, visual review, decisions) |
 | After a deliberate save-shape change | `npm run schema:accept` | records the new shape (only after a `SCHEMA` bump) |
 
@@ -77,6 +78,9 @@ docs/          brief, fidelity, art direction, assets, testing, decisions, evide
     separately from what you *guessed* (docs/FIDELITY.md). Never present guesses as facts.
 11. **Look at it.** Tests prove behaviour, not appearance. For any visual change, run
     `npm run evidence`, open the images, and write what you checked in the evidence review.
+12. **Speed is a requirement with a number.** Before anything new is drawn, agree what it may cost: the picture 16.7 ms on
+    the weakest computer people will play on, one feature a tenth of that. Measure before and after (`frame-budget` skill).
+    Good looks over the budget are not done.
 
 ## 4. Definition of done (copy into your final message and tick it)
 
@@ -86,6 +90,7 @@ docs/          brief, fidelity, art direction, assets, testing, decisions, evide
 - [ ] New assets: provenance entry, `npm run assets -- hash`, `npm run assets -- credits`, style gate passed
 - [ ] Save shape changed: `SCHEMA` bumped, migration added, old-save fixture committed
 - [ ] Visual change: evidence captured, looked at, and `docs/evidence/v<version>/REVIEW.md` written (the PR gate requires it)
+- [ ] Something new is drawn (three.js games): `frame-budget` run on a real graphics card, times before and after and the card's name in the PR. No card here? Say that it was NOT timed
 - [ ] Default changed (stack, renderer, asset policy, budgets): decision record in `docs/decisions/`
 - [ ] `npm run pr-gate` passes; PR description lists player-visible change, checks, design choices, limits
 - [ ] Docs: FIDELITY row updated; ART_DIRECTION if the look changed; decision record if architecture changed

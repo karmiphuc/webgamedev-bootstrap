@@ -480,6 +480,25 @@ try {
   }
   // ---------------------------------------------------------------- F
   expect("F living terrain: the land keeps its rules, and each planted fault is found", node([join(ROOT, "extras/living-terrain/tools/land-check.mjs")], ROOT), { text: /keeps its 6 rules/ });
+  const frame = join(ROOT, "template/.claude/skills/frame-budget/scripts/frame.mjs");
+  expect("F frame budget: the tool starts and explains itself", node([frame, "--help"], ROOT), { text: /--prove/ });
+  if (only.includes("three") && !fast) {
+    // Does it tell the truth? One heavy part is planted in a new game: it must come out as the dearest, and break its budget. No graphics card needed
+    const dir = join(work, "three-game"), out = join(work, "frame.json"), file = join(dir, "src/render/three.ts");
+    const run = (...more) => node([join(dir, ".claude/skills/frame-budget/scripts/frame.mjs"), dir, "--query", "new", "--size", "640x360", "--seconds", "0.6", "--json", out, "--args=--use-angle=swiftshader --enable-unsafe-swiftshader" + (process.getuid?.() === 0 ? " --no-sandbox" : ""), ...more], dir);
+    const dearest = () => JSON.parse(readFileSync(out, "utf8")).views["as it starts"].parts[0]?.name;
+    writeFileSync(join(dir, "frame.json"), JSON.stringify({ budget: { picture: 1000 } }));
+    expect("F frame budget: a new game is within a wide budget, and the check can fail", run("--check", "--prove"), { text: /Within the budget[^]*ok +an impossible[^]*ok +a clock that sees nothing/, notText: /MISS/ });
+    const source = readFileSync(file, "utf8"), place = "scene.add(ground);";
+    if (source.split(place).length !== 2) throw new Error("no place to plant the heavy part");
+    writeFileSync(file, source.replace(place, place + `
+  { const weight = new THREE.Group(); weight.name = "planted weight"; for (let i = 0; i < 30; i++) weight.add(new THREE.Mesh(new THREE.SphereGeometry(3, 200, 100), new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.1 }))); scene.add(weight); }`));
+    writeFileSync(join(dir, "frame.json"), JSON.stringify({ budget: { picture: 1000, parts: { "planted weight": 1 } } }));
+    expect("F frame budget: a planted heavy part breaks its budget", run("--check"), { status: 1, text: /planted weight takes [\d.]+ ms, budget 1/ });
+    const first = String(dearest());
+    expect("F frame budget: the planted part comes out as the dearest", { status: 0, stdout: `dearest: ${first}` }, { text: /dearest: planted weight/ });
+    git(dir, "checkout", "-q", "src/render/three.ts"); rmSync(join(dir, "frame.json"));
+  }
   if (only.includes("canvas")) {
     // Old against new, without a browser: the engine starts, its settings fit the template, planted faults are found
     const dir = join(work, "canvas-game"), extra = join(ROOT, "extras/repeatable-game-tests");

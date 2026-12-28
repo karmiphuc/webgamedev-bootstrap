@@ -23,9 +23,9 @@ Say these to yourself before you write a line. They matter more than any texture
 - Keep the old look behind a switch (such as `?grass=old`) until the owner has chosen. You need it for old-against-new anyway.
 
 - **Speed is a requirement, with a number.** Agree on it with the owner before you wire anything in: how many milliseconds of a picture may the ground cost, and on which graphics card? Without an answer take 1.67 ms, a tenth of a picture at 60 a second. Then:
-  1. Build in `budget.js` first. It times the card behind the loading screen and thins the grass until it fits, or turns it off.
-  2. Write a test that fails over the budget, on whatever card it runs. It must also fail when the clock sees nothing.
-  3. Time a slow card, not only the owner's. Many PCs have a second, tiny one: `--force_low_power_gpu --force-low-power-gpu --enable-unsafe-webgpu --ignore-gpu-blocklist` for Chrome on Windows.
+  1. Build in `budget.js` first, from the kit's `frame-budget` skill (`template/.claude/skills/frame-budget/scripts/`). It times the card behind the loading screen and thins the grass until it fits, or turns it off.
+  2. Name the grass in `frame.json` and run that skill's `frame.mjs --check` and `--prove`. It lists what everything else costs, too.
+  3. Time a slow card, not only the owner's: `frame.mjs --card slow`.
   4. Draw half the blades, then a quarter, and look. Stop at the last one that looks the same.
 
 ## The parts
@@ -37,7 +37,7 @@ Copy what you need from `src/` into the game; they use the game's own `three`.
 | `noise.js` | noise, the same on every computer | - |
 | `land.js` | `bakeLand()`: heights, moisture, cover, planting, shade. No three.js, so run it in a worker: 2048 x 2048 takes seconds | `noise.js` |
 | `grass.js` | `createGrass()` | `noise.js` |
-| `budget.js` | `costOf()` milliseconds of the card for any part of a scene, `fitTo()` thins it until it fits | three's `WebGPURenderer` |
+| `budget.js`, in the skill `frame-budget` | `costOf()` milliseconds of the card for any part of a scene, `fitTo()` thins it until it fits | three.js |
 | `ground.js` | a ground of scanned surfaces, for a world that has none | `grass.js` |
 | `plants.js` | shrubs and trees in four levels of detail | - |
 | `moods.js` | noon, golden, monsoon, night: light, haze and grass colours that belong together | `grass.js` |

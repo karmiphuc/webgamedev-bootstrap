@@ -69,7 +69,9 @@ async function look() {
   base ??= new URL(o.page ?? set.page ?? '', await serve()).href
   const slow = o.card === 'slow' ? ['--force_low_power_gpu', '--force-low-power-gpu', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist'] : ['--force_high_performance_gpu', '--force-high-performance-gpu']
   const own = process.env.PLAYWRIGHT_CHROMIUM_PATH
-  browser = await chromium.launch({ ...(own ? { executablePath: own } : { channel: process.env.BROWSER || 'chrome' }), headless: !o.headed, args: ['--enable-webgpu-developer-features', ...slow, ...(o.args ?? '').split(' ').filter(Boolean)] })
+  const how = { headless: !o.headed, args: ['--enable-webgpu-developer-features', ...slow, ...(o.args ?? '').split(' ').filter(Boolean)] }
+  // Chrome as people have it, or else the browser that came with Playwright
+  browser = await (own ? chromium.launch({ ...how, executablePath: own }) : chromium.launch({ ...how, channel: process.env.BROWSER || 'chrome' }).catch((e) => chromium.launch(how).catch(() => { throw e })))
   const page = await browser.newPage({ viewport: { width, height } }), errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.addInitScript({ path: join(here, 'attach.js') })
@@ -116,7 +118,7 @@ async function measure({ views, seconds, blind, go }) {
     for (let i = 0; i < 3 && parts.size && parts.size < 4; i++) for (const [n, list] of [...parts]) if (list.length === 1 && list[0].children.filter((c) => c.visible && !lights(c)).length > 1) { parts.delete(n); open(list[0], n + ' / ') }
     const all = [...parts.values()].flat(), rows = [], base = { renderer, draw, seconds }
     const whole = await costOf({ ...base, show: hide(all), seconds: seconds * 3 })
-    const view = (out.views[name || 'as it starts'] = { picture: whole.bare + whole.cost, processor: whole.cpuBare + whole.cpu, scene: whole.cost, rest: whole.bare, noise: whole.noise, by: whole.by, masked: whole.masked, triangles: all.reduce((n, q) => n + triangles(q), 0), parts: rows })
+    const view = (out.views[name || 'as it starts'] = { picture: whole.bare + whole.cost, processor: whole.cpuBare + whole.cpu, scene: whole.cost, rest: whole.bare, noise: whole.noise, by: whole.by, masked: whole.by === 'wall' && whole.cpuBare + whole.cpu > 0.7 * (whole.bare + whole.cost), restMasked: whole.masked, triangles: all.reduce((n, q) => n + triangles(q), 0), parts: rows })
     // How far off can such a number be? What does nothing at all seem to cost?
     const nothing = []
     for (let i = 0; i < 4; i++) { const n = await costOf(base); nothing.push(Math.abs(n.cost) + n.noise) }
@@ -150,12 +152,12 @@ function report(r) {
     const clear = v.parts.filter((p) => p.cost > p.noise), rest = v.parts.filter((p) => p.cost <= p.noise)
     for (const p of clear) row(p.name, p)
     if (rest.length) console.log(`  ${rest.length} more parts are too small to tell apart from nothing (under ${short(v.floor)} ms each)`)
-    row('(all that is left without the scene: sky, glow, sharpening, copying)', { cost: v.rest, cpu: 0, noise: 0 })
+    row(`(${v.restMasked ? 'at most: ' : ''}all that is left without the scene: sky, glow, sharpening, copying)`, { cost: v.rest, cpu: 0, noise: 0 })
     if (v.quarter) { const pixels = Math.min(1, Math.max(0, ((v.picture - v.quarter) / v.picture) * (4 / 3))); console.log(`  With a quarter of the pixels: ${short(v.quarter)} ms. So about ${Math.round(pixels * 100)} % goes with the pixels (size, layers, light), the rest with shapes and fixed work.`) }
     if (v.suns && !v.shadows && r.kind === 'WebGPU') console.log('  No shadow picture was drawn while timing, as nothing moved. With --go they count.')
     const busy = [...v.parts].sort((a, b) => b.cpu - a.cpu).filter((p) => p.cpu > Math.max(0.15, 0.04 * v.processor)).slice(0, 6)
     if (busy.length) console.log('  Dearest for the processor: ' + busy.map((p) => `${p.name} ${short(p.cpu)}`).join(', ') + ' ms')
-    console.log('  Parts hide each other, so they need not add up. Next: ' + (v.processor > v.picture ? 'the processor is the slower one. Fewer or merged objects, less to update.' : 'the dearest part. Halve it, look, and measure again.'))
+    console.log('  Parts hide each other, so they need not add up. Next: ' + (v.masked || v.processor > v.picture ? 'the processor is the slower one. Fewer or merged objects, less to update.' : 'the dearest part. Halve it, look, and measure again.'))
   }
   if (r.errors.length) console.log('\nThe page reported errors: ' + r.errors.slice(0, 3).join(' | '))
 }
