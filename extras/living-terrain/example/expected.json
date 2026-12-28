@@ -1,0 +1,314 @@
+{
+ "noon": {
+  "slope": {
+   "drawn": {
+    "blades": 1386718,
+    "plants": 2752,
+    "dropped": 0,
+    "triangles": 3430224
+   },
+   "picture": {
+    "dark": 27.1,
+    "middle": 143.7,
+    "bright": 182.7,
+    "warmth": 41,
+    "greenish": 10.1,
+    "sat": 28.4,
+    "green": 7.9,
+    "plants": 12.4,
+    "detail": 6.72
+   }
+  },
+  "ridge": {
+   "drawn": {
+    "blades": 1939254,
+    "plants": 15090,
+    "dropped": 0,
+    "triangles": 6164176
+   },
+   "picture": {
+    "dark": 39.6,
+    "middle": 149.1,
+    "bright": 186.7,
+    "warmth": 35.7,
+    "greenish": 8.5,
+    "sat": 25.1,
+    "green": 14.6,
+    "plants": 7.8,
+    "detail": 7.14
+   }
+  },
+  "plots": {
+   "drawn": {
+    "blades": 1468640,
+    "plants": 1328,
+    "dropped": 0,
+    "triangles": 7534108
+   },
+   "picture": {
+    "dark": 8.9,
+    "middle": 143.7,
+    "bright": 190.6,
+    "warmth": 44.3,
+    "greenish": 12,
+    "sat": 30.5,
+    "green": 12.3,
+    "plants": 12,
+    "detail": 9.75
+   }
+  },
+  "close": {
+   "drawn": {
+    "blades": 1930856,
+    "plants": 1528,
+    "dropped": 0,
+    "triangles": 4970235
+   },
+   "picture": {
+    "dark": 53,
+    "middle": 164.1,
+    "bright": 195.7,
+    "warmth": 44.9,
+    "greenish": 8.6,
+    "sat": 26,
+    "green": 2.7,
+    "plants": 2.3,
+    "detail": 8.22
+   }
+  }
+ },
+ "golden": {
+  "slope": {
+   "drawn": {
+    "blades": 1386718,
+    "plants": 2752,
+    "dropped": 0,
+    "triangles": 3430224
+   },
+   "picture": {
+    "dark": 36.3,
+    "middle": 105.5,
+    "bright": 161.1,
+    "warmth": 40.1,
+    "greenish": 0.7,
+    "sat": 33.3,
+    "green": 0.4,
+    "plants": 7.6,
+    "detail": 6.83
+   }
+  },
+  "ridge": {
+   "drawn": {
+    "blades": 1939254,
+    "plants": 15090,
+    "dropped": 0,
+    "triangles": 6164176
+   },
+   "picture": {
+    "dark": 46.6,
+    "middle": 129.6,
+    "bright": 182.3,
+    "warmth": 47.2,
+    "greenish": -0.2,
+    "sat": 31.4,
+    "green": 0.2,
+    "plants": 5.5,
+    "detail": 7.26
+   }
+  },
+  "plots": {
+   "drawn": {
+    "blades": 1468640,
+    "plants": 1328,
+    "dropped": 0,
+    "triangles": 7534108
+   },
+   "picture": {
+    "dark": 13,
+    "middle": 97.1,
+    "bright": 166.8,
+    "warmth": 48.2,
+    "greenish": 2.3,
+    "sat": 43.3,
+    "green": 0.9,
+    "plants": 13.3,
+    "detail": 11.51
+   }
+  },
+  "close": {
+   "drawn": {
+    "blades": 1930856,
+    "plants": 1528,
+    "dropped": 0,
+    "triangles": 4970235
+   },
+   "picture": {
+    "dark": 36.5,
+    "middle": 132.4,
+    "bright": 182.7,
+    "warmth": 62.7,
+    "greenish": -2.9,
+    "sat": 39.6,
+    "green": 0,
+    "plants": 1.7,
+    "detail": 12.14
+   }
+  }
+ },
+ "monsoon": {
+  "slope": {
+   "drawn": {
+    "blades": 1386718,
+    "plants": 2752,
+    "dropped": 0,
+    "triangles": 3430224
+   },
+   "picture": {
+    "dark": 70.1,
+    "middle": 146.7,
+    "bright": 171.6,
+    "warmth": 3.5,
+    "greenish": 8.7,
+    "sat": 4.9,
+    "green": 92.7,
+    "plants": 7.3,
+    "detail": 2.12
+   }
+  },
+  "ridge": {
+   "drawn": {
+    "blades": 1939254,
+    "plants": 15090,
+    "dropped": 0,
+    "triangles": 6164176
+   },
+   "picture": {
+    "dark": 81,
+    "middle": 143,
+    "bright": 174.7,
+    "warmth": 5.5,
+    "greenish": 9.6,
+    "sat": 8.7,
+    "green": 95,
+    "plants": 4.9,
+    "detail": 2.47
+   }
+  },
+  "plots": {
+   "drawn": {
+    "blades": 1468640,
+    "plants": 1328,
+    "dropped": 0,
+    "triangles": 7534108
+   },
+   "picture": {
+    "dark": 22.1,
+    "middle": 108.3,
+    "bright": 159.3,
+    "warmth": 18.7,
+    "greenish": 19.2,
+    "sat": 27.1,
+    "green": 66,
+    "plants": 33.2,
+    "detail": 6.17
+   }
+  },
+  "close": {
+   "drawn": {
+    "blades": 1930856,
+    "plants": 1528,
+    "dropped": 0,
+    "triangles": 4970235
+   },
+   "picture": {
+    "dark": 68.1,
+    "middle": 134.6,
+    "bright": 169.9,
+    "warmth": 17.9,
+    "greenish": 14.8,
+    "sat": 25.3,
+    "green": 90.1,
+    "plants": 7.4,
+    "detail": 5.67
+   }
+  }
+ },
+ "night": {
+  "slope": {
+   "drawn": {
+    "blades": 1386718,
+    "plants": 2752,
+    "dropped": 0,
+    "triangles": 3430224
+   },
+   "picture": {
+    "dark": 1,
+    "middle": 17.3,
+    "bright": 191.5,
+    "warmth": 3.7,
+    "greenish": 2,
+    "sat": 51.7,
+    "green": 0,
+    "plants": 70.9,
+    "detail": 2.44
+   }
+  },
+  "ridge": {
+   "drawn": {
+    "blades": 1939254,
+    "plants": 15090,
+    "dropped": 0,
+    "triangles": 6164176
+   },
+   "picture": {
+    "dark": 3.3,
+    "middle": 23.6,
+    "bright": 203,
+    "warmth": 16.2,
+    "greenish": 2.8,
+    "sat": 52.8,
+    "green": 0,
+    "plants": 48.1,
+    "detail": 3.67
+   }
+  },
+  "plots": {
+   "drawn": {
+    "blades": 1468640,
+    "plants": 1328,
+    "dropped": 0,
+    "triangles": 7534108
+   },
+   "picture": {
+    "dark": 0,
+    "middle": 15.3,
+    "bright": 49,
+    "warmth": 3.7,
+    "greenish": 2.2,
+    "sat": 37.5,
+    "green": 0,
+    "plants": 59,
+    "detail": 3.41
+   }
+  },
+  "close": {
+   "drawn": {
+    "blades": 1930856,
+    "plants": 1528,
+    "dropped": 0,
+    "triangles": 4970235
+   },
+   "picture": {
+    "dark": 7.3,
+    "middle": 114.6,
+    "bright": 187.4,
+    "warmth": 43.1,
+    "greenish": 5,
+    "sat": 40,
+    "green": 0,
+    "plants": 15,
+    "detail": 7.72
+   }
+  }
+ }
+}

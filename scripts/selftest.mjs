@@ -479,6 +479,7 @@ try {
     expect("E use-susuki: the baker refuses an option it does not know", sh("node", [bake, "--facing", "8", model, "out"], join(work, "bake")), { status: 1, text: /did not understand/ });
   }
   // ---------------------------------------------------------------- F
+  expect("F living terrain: the land keeps its rules, and each planted fault is found", node([join(ROOT, "extras/living-terrain/tools/land-check.mjs")], ROOT), { text: /keeps its 6 rules/ });
   if (only.includes("canvas")) {
     // Old against new, without a browser: the engine starts, its settings fit the template, planted faults are found
     const dir = join(work, "canvas-game"), extra = join(ROOT, "extras/repeatable-game-tests");

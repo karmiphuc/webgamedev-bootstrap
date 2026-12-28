@@ -1,0 +1,8 @@
+{
+  "name": "living-terrain",
+  "private": true,
+  "type": "module",
+  "description": "The lab of the living-terrain skill. Games copy src/ and use their own three.",
+  "engines": { "node": ">=22" },
+  "devDependencies": { "meshoptimizer": "1.0.1", "three": "0.188.0" }
+}
