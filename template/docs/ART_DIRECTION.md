@@ -49,7 +49,7 @@ Mixing packs is the most common way these remakes start to look cheap: isometric
 on top-down grass, different outline weights, fractional scaling, muted next to saturated.
 
 1. Make a contact sheet next to an approved sprite, at the game's scale:
-   `npm run assets -- sheet /tmp/gate.png public/assets/sprites/atlas.png@0,0,1,1 <new.png>@0,0,1,1 --grid 16 --scale 6`
+   `npm run assets -- sheet test-results/gate.png public/assets/sprites/atlas.png@0,0,1,1 <new.png>@0,0,1,1 --grid 16 --scale 6`
 2. Accept only if ALL match the approved baseline: projection/view angle, pixel density
    (same source px per world unit), outline weight and colour, palette saturation and
    value range, light direction, proportions (chibi vs. realistic).

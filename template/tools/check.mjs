@@ -11,6 +11,7 @@
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { toolFile } from "./tool.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -27,9 +28,9 @@ let failed = 0;
 
 function step(name, cmd, args, env = {}) {
   const t0 = Date.now();
-  const r = spawnSync(cmd, args, { cwd: ROOT, encoding: "utf8", env: { ...process.env, ...env }, shell: false });
+  const r = spawnSync(cmd, args, { cwd: ROOT, encoding: "utf8", env: { ...process.env, ...env }, shell: cmd.startsWith("npm ") });
   const secs = ((Date.now() - t0) / 1000).toFixed(1);
-  const out = `${r.stdout ?? ""}${r.stderr ?? ""}`.trim();
+  const out = `${r.stdout ?? ""}${r.stderr ?? ""}${r.error ? `\n${r.error.message}` : ""}`.trim();
   if (r.status === 0) {
     const last = out.split("\n").filter(Boolean).pop() ?? "";
     console.log(`PASS  ${name} (${secs}s)${last ? ` — ${last.slice(0, 120)}` : ""}`);
@@ -39,15 +40,24 @@ function step(name, cmd, args, env = {}) {
   }
 }
 
-const bin = (name) => join(ROOT, "node_modules/.bin", name);
+const run = (title, name, args, env) => {
+  let file;
+  try {
+    file = toolFile(name);
+  } catch (e) {
+    failed++;
+    return console.log(`FAIL  ${title}: ${e.message}`);
+  }
+  step(title, process.execPath, [file, ...args], env);
+};
 
-step("typecheck", bin("tsc"), ["--noEmit"]);
-step("unit + simulation tests", bin("vitest"), ["run", "--allowOnly=false"]);
+run("typecheck", "tsc", ["--noEmit"]);
+run("unit + simulation tests", "vitest", ["run", "--allowOnly=false"]);
 step("assets: provenance, licenses, pixel rules", process.execPath, ["tools/assets.mjs", "validate"]);
-step("production build + offline worker", "npm", ["run", "build", "--silent"]);
+step("production build + offline worker", "npm run build --silent", []);
 if (full) {
-  step("soak (30 game-minutes x 3 seeds, budgets)", bin("vitest"), ["run", "--allowOnly=false", "tests/locked/soak.test.ts"], { SOAK: "1" });
-  step("browser tests against the built artifact", bin("playwright"), ["test", "--forbid-only"]);
+  run("soak (30 game-minutes x 3 seeds, budgets)", "vitest", ["run", "--allowOnly=false", "tests/locked/soak.test.ts"], { SOAK: "1" });
+  run("browser tests against the built artifact", "playwright", ["test", "--forbid-only"]);
 }
 
 console.log(failed ? `\n${failed} step(s) failed` : `\nall checks passed${full ? " (full)" : ""}`);

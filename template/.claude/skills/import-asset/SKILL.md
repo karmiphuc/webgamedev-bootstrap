@@ -11,7 +11,7 @@ description: Import third-party or generated art/audio into this game with licen
    tell the user; do not import "for now".
 2. Download into `assets-src/<pack-id>/` (git-ignored). Never commit full packs.
 3. **Style gate.** Build a contact sheet against an approved sprite:
-   `npm run assets -- sheet /tmp/gate.png public/assets/sprites/atlas.png@0,0,1,1 assets-src/<pack>/<file>.png --grid 16 --scale 6`
+   `npm run assets -- sheet test-results/gate.png public/assets/sprites/atlas.png@0,0,1,1 assets-src/<pack>/<file>.png --grid 16 --scale 6`
    and LOOK at it. Compare projection, pixel density, outline, palette, light direction and
    proportions (docs/ART_DIRECTION.md §4). Report mismatches and how you adapted them.
 4. Copy only the used files into `public/assets/<area>/`. Prefer packing frames into an atlas.

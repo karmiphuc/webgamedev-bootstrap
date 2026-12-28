@@ -12,9 +12,12 @@
 //   E. the devblog skill's facts.sh, in small odd repositories; the use-susuki baker's refusals
 //
 //   node scripts/selftest.mjs [--only canvas,three] [--fast]   (--fast: no browser tests/soak)
+//
+// Runs on Linux (CI) and on Windows with Git for Windows. CI has no Windows machine: after a change to how
+// programs are started, run it on a Windows PC as well.
 
 import { spawnSync } from "node:child_process";
-import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,9 +29,20 @@ const fast = argv.includes("--fast");
 const work = mkdtempSync(join(tmpdir(), "wgdb-selftest-"));
 const env = { ...process.env, GIT_AUTHOR_NAME: "selftest", GIT_AUTHOR_EMAIL: "selftest@example.org", GIT_COMMITTER_NAME: "selftest", GIT_COMMITTER_EMAIL: "selftest@example.org" };
 let failures = 0;
+let skipped = 0;
 
-function sh(cmd, args, cwd) {
-  return spawnSync(cmd, args, { cwd, encoding: "utf8", env });
+const WIN = process.platform === "win32";
+// The bash of Git for Windows. A plain "bash" can be the one of WSL, which sees other paths
+const BASH = WIN ? join(spawnSync("git", ["--exec-path"], { encoding: "utf8" }).stdout.trim(), "../../../bin/bash.exe") : "bash";
+/** npm and npx are scripts on Windows: they need a shell there. No argument in this file has a space. */
+function sh(cmd, args, cwd, more = {}) {
+  const opt = { cwd, encoding: "utf8", env: { ...env, ...more } };
+  if (WIN && (cmd === "npm" || cmd === "npx")) return spawnSync([cmd, ...args].join(" "), { ...opt, shell: true });
+  return spawnSync(cmd === "bash" ? BASH : cmd, args, opt);
+}
+function skip(name, why) {
+  skipped++;
+  console.log(`SKIP  ${name}: ${why}`);
 }
 function expect(name, r, { status = 0, text = null, notText = null } = {}) {
   const out = `${r.stdout ?? ""}${r.stderr ?? ""}`;
@@ -70,7 +84,9 @@ try {
     const dir = emptyRepo(`${renderer}-game`);
     expect(`A ${renderer}: bootstrap into an empty repo`, boot(ROOT, [".", "--renderer", renderer, "--reference", "Selftest"], dir), { text: /bootstrapped "Canvas Game|Phaser Game|Three Game"/i });
     expect(`A ${renderer}: ${fast ? "check" : "check:full"}`, sh("npm", ["run", fast ? "check" : "check:full"], dir), { text: /all checks passed/ });
+    if (!fast) expect(`A ${renderer}: npm run soak on its own`, sh("npm", ["run", "soak"], dir), { text: /3 passed/ });
     commit(dir, "bootstrap");
+    expect(`A ${renderer}: the push hook is executable for everybody`, git(dir, "ls-files", "-s", ".githooks/pre-push"), { text: /^100755/ });
     expect(`A ${renderer}: re-run is a no-op`, boot(ROOT, ["."], dir), { text: /sync: up to date/ });
     expect(`A ${renderer}: working tree unchanged after re-run`, git(dir, "status", "--porcelain"), { notText: /\S/ });
     expect(`A ${renderer}: --check reports up to date`, boot(ROOT, [".", "--check"], dir), { text: /up to date/ });
@@ -241,11 +257,20 @@ try {
     for (const f of ["src/core/hash.ts", "tools/check.mjs"]) writeFileSync(join(dir, f), readFileSync(join(dir, f), "utf8").replace(/\r?\n/g, "\r\n"));
     expect("C Windows line endings are not an edit", boot(up, [".", "--no-install"], dir), { notText: /kept\s+(src\/core\/hash\.ts|tools\/check\.mjs)/ });
     git(dir, "checkout", "-q", ".");
+    // A game that changed its check script still gets scripts that work: what they call is a file of its own
+    writeFileSync(join(dir, "tools/check.mjs"), readFileSync(join(dir, "tools/check.mjs"), "utf8") + "\n// mine\n");
+    rmSync(join(dir, "tools/tool.mjs")); // as in a game from before this file
+    const lockFile = join(dir, "bootstrap.lock.json"), before = JSON.parse(readFileSync(lockFile, "utf8"));
+    delete before.files["tools/tool.mjs"];
+    writeFileSync(lockFile, JSON.stringify(before, null, 2) + "\n");
+    expect("C an older game with its own check script gets the tool starter", boot(up, [".", "--no-install"], dir), { text: /added\s+tools\/tool\.mjs/ });
+    expect("C the tool starter comes with the scripts that need it", node(["tools/tool.mjs", "nothing"], dir), { status: 1, text: /tool\.mjs knows/ });
+    git(dir, "checkout", "-q", ".");
     // A folder of the game that is a link: nothing is written outside the game
     const outside = join(work, "outside-tools");
     cpSync(join(dir, "tools"), outside, { recursive: true });
     rmSync(join(dir, "tools"), { recursive: true });
-    sh("ln", ["-s", outside, join(dir, "tools")]);
+    symlinkSync(outside, join(dir, "tools"), "junction");
     appendFileSync(join(up, "template/tools/serve.mjs"), "\n// upstream serve change\n");
     expect("C a linked folder is not written through", boot(up, [".", "--no-install"], dir), { status: 1, text: /tools[\s\S]*outside/ });
     expect("C the folder behind the link is untouched", { status: readFileSync(join(outside, "serve.mjs"), "utf8").includes("upstream serve change") ? 1 : 0, stdout: "", stderr: "" });
@@ -290,7 +315,7 @@ try {
       const [BASE, HEAD] = [sha("origin/main"), sha("HEAD")];
       const script = (inline ?? block).replaceAll("${{ github.event.pull_request.base.sha }}", BASE).replaceAll("${{ github.event.pull_request.head.sha }}", HEAD);
       const temp = mkdtempSync(join(work, "runner-"));
-      const result = spawnSync("bash", ["-e", "-c", script], { cwd: dir, encoding: "utf8", env: { ...env, BASE, HEAD, RUNNER_TEMP: temp, PR_LABELS: JSON.stringify(labels) } });
+      const result = sh("bash", ["-e", "-c", script], dir, { BASE, HEAD, RUNNER_TEMP: temp, PR_LABELS: JSON.stringify(labels) });
       git(dir, "worktree", "prune", "--expire", "now");
       return result;
     };
@@ -320,7 +345,8 @@ try {
     attempt("tsconfig changed without a reason written down", () => edit("tsconfig.json", (t) => t.replace(/"strict": true/, '"strict": false')), { status: 1, text: /tsconfig\.json[\s\S]*without a decision record/ });
     attempt("a locked test with an accent in its name", () => writeFileSync(join(dir, "tests/locked/café.test.ts"), "// weak\n"), refused);
     attempt("a visual file with a space and an accent", () => writeFileSync(join(dir, "src/render/über uns.ts"), "export const x = 1;\n"), { status: 1, text: /FAIL\s+visual files changed/ });
-    attempt("a locked file turned into a link", () => (unlinkSync(join(dir, "tools/glob.mjs")), sh("ln", ["-s", "../src/core/hash.ts", join(dir, "tools/glob.mjs")])), refused);
+    if (WIN) skip("D lock: a locked file turned into a link", "Git for Windows stores no links by default");
+    else attempt("a locked file turned into a link", () => (unlinkSync(join(dir, "tools/glob.mjs")), symlinkSync("../src/core/hash.ts", join(dir, "tools/glob.mjs"))), refused);
     // Evidence: what counts as a look at the picture
     const looked = (body, picture = "new.png", bytes = 4000) => () => {
       appendFileSync(join(dir, "src/style.css"), "\n/* bigger buttons */\n");
@@ -379,7 +405,7 @@ try {
     const original = readFileSync(statePath, "utf8");
     writeFileSync(statePath, original.replace("    kills: 0,", "    kills: 0,\n    score: 0,"));
     expect("D shape guard: a new saved field without a SCHEMA bump fails", sh("npx", ["vitest", "run", "tests/locked/saves.test.ts"], dir), { status: "nonzero", text: /shape changed but SCHEMA did not/ });
-    expect("D shape guard: schema:accept refuses to paper over it", sh("npm", ["run", "schema:accept"], dir), { status: "nonzero" });
+    expect("D shape guard: schema:accept refuses to paper over it", sh("npm", ["run", "schema:accept"], dir), { status: "nonzero", text: /shape changed but SCHEMA did not/ });
     writeFileSync(statePath, original);
     // A list that stays empty while the test plays: nobody would see its records change
     const change = (file, a, b) => {
@@ -424,13 +450,20 @@ try {
     writeFileSync(join(dir, "src/ui/logo.webp"), "RIFF");
     expect("D assets: a picture inside src is refused", node(["tools/assets.mjs"], dir), { status: 1, text: /src\/ui\/logo\.webp/ });
     rmSync(join(dir, "src/ui/logo.webp"));
+    // Git may put Windows line endings into text on checkout: that is no change. A changed letter is
+    const atlas = join(dir, "public/assets/sprites/atlas.json"), lf = readFileSync(atlas, "utf8");
+    writeFileSync(atlas, lf.replaceAll("\n", "\r\n"));
+    expect("D assets: Windows line endings are no change", node(["tools/assets.mjs"], dir), { text: /0 error/ });
+    writeFileSync(atlas, lf + " ");
+    expect("D assets: a changed text file is", node(["tools/assets.mjs"], dir), { status: 1, text: /atlas\.json changed/ });
+    writeFileSync(atlas, lf);
     // The hook is there even when git init came after the install
     git(dir, "config", "--unset", "core.hooksPath");
     node(["tools/check.mjs"], dir);
     expect("D check puts the push hook in place", git(dir, "config", "core.hooksPath"), { text: /\.githooks/ });
     // One test.only in the game's own tests would skip all the others
     undo = change("tests/e2e/game.spec.ts", "test(", "test.only(");
-    expect("D test.only in a browser test is refused in CI", spawnSync("npx", ["playwright", "test", "--list"], { cwd: dir, encoding: "utf8", env: { ...env, CI: "1" } }), { status: "nonzero", text: /only/i });
+    expect("D test.only in a browser test is refused in CI", sh("npx", ["playwright", "test", "--list"], dir, { CI: "1" }), { status: "nonzero", text: /only/i });
     undo();
     writeFileSync(join(dir, "tests/sim/only.test.ts"), 'import { it } from "vitest";\nit.only("mine", () => {});\n');
     expect("D test.only in a simulation test is refused", node(["tools/check.mjs"], dir), { status: 1, text: /FAIL\s+unit/ });
@@ -442,12 +475,12 @@ try {
     // The renderer is Susuki's own and is not fetched here: this checks that the baker says so and stops.
     const bake = join(ROOT, "template/.claude/skills/use-susuki/scripts/bake.mjs"), model = join(ROOT, "template/.claude/skills/use-susuki/references/farmhouse.js");
     mkdirSync(join(work, "bake"), { recursive: true });
-    expect("E use-susuki: the baker stops and says why without a Susuki checkout", sh("env", ["-u", "SUSUKI_HOME", "node", bake, model, "out"], join(work, "bake")), { status: 1, text: /no Susuki checkout/ });
+    expect("E use-susuki: the baker stops and says why without a Susuki checkout", sh("node", [bake, model, "out"], join(work, "bake"), { SUSUKI_HOME: undefined }), { status: 1, text: /no Susuki checkout/ });
     expect("E use-susuki: the baker refuses an option it does not know", sh("node", [bake, "--facing", "8", model, "out"], join(work, "bake")), { status: 1, text: /did not understand/ });
   }
 } finally {
-  rmSync(work, { recursive: true, force: true });
+  rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); // Windows holds on to files for a moment
 }
 
-console.log(failures ? `\n${failures} selftest failure(s)` : "\nselftest passed");
+console.log(failures ? `\n${failures} selftest failure(s)` : `\nselftest passed${skipped ? `, ${skipped} skipped` : ""}`);
 process.exit(failures ? 1 : 0);

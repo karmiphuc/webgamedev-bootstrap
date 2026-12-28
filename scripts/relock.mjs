@@ -17,7 +17,8 @@ const sortKeys = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => 
 function lock(pkg, outFile) {
   const dir = mkdtempSync(join(tmpdir(), "relock-"));
   writeFileSync(join(dir, "package.json"), JSON.stringify(pkg, null, 2));
-  const r = spawnSync("npm", ["install", "--package-lock-only", "--legacy-peer-deps", "--no-audit", "--no-fund"], { cwd: dir, stdio: "inherit" });
+  // As one line through a shell: on Windows npm is a script
+  const r = spawnSync("npm install --package-lock-only --legacy-peer-deps --no-audit --no-fund", { cwd: dir, stdio: "inherit", shell: true });
   if (r.status !== 0) process.exit(1);
   cpSync(join(dir, "package-lock.json"), outFile);
   rmSync(dir, { recursive: true, force: true });

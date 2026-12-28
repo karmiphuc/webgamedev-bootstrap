@@ -13,7 +13,7 @@
 // Exit code 1 on any error. Warnings never fail the build.
 
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { decodePng, encodePng, pixelStats } from "./png.mjs";
@@ -54,7 +54,12 @@ const warnings = [];
 const err = (m) => errors.push(m);
 const warn = (m) => warnings.push(m);
 
-const sha256 = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
+const hex = (buf) => createHash("sha256").update(buf).digest("hex");
+/** Text is hashed without Windows line endings: Git may add them on checkout, and that is no change. */
+const sha256 = (file) => {
+  const buf = readFileSync(file);
+  return hex(buf.includes(0) || !buf.includes(13) ? buf : Buffer.from(buf.toString("latin1").replaceAll("\r\n", "\n"), "latin1"));
+};
 const posix = (p) => p.split(sep).join("/");
 
 function walk(dir) {
@@ -128,7 +133,7 @@ function validate() {
       }
       const actual = sha256(full);
       if (!hash) err(`${file} has no pinned sha256: run \`npm run assets -- hash\``);
-      else if (hash !== actual) err(`${file} changed since its hash was pinned: verify the source, then \`npm run assets -- hash\``);
+      else if (hash !== actual && hash !== hex(readFileSync(full))) err(`${file} changed since its hash was pinned: verify the source, then \`npm run assets -- hash\``);
       checkFile(file, full, pack);
     }
   }
@@ -311,6 +316,7 @@ function sheet(out, specs, scale, grid) {
       }
     ox += r.w * scale + pad;
   }
+  mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, encodePng(width, height, rgba));
   console.log(`wrote ${out} (${width}x${height}, ${tiles.length} images at ${scale}x)`);
 }

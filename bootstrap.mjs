@@ -109,7 +109,8 @@ const git = (cwd, ...args) => {
   return r.status === 0 ? r.stdout.trim() : null;
 };
 const run = (cwd, cmd, args) => {
-  const r = spawnSync(cmd, args, { cwd, stdio: "inherit" });
+  // npm is a script on Windows, and Node starts a script only through a shell. Every argument here is a fixed word
+  const r = cmd === "npm" && process.platform === "win32" ? spawnSync([cmd, ...args].join(" "), { cwd, stdio: "inherit", shell: true }) : spawnSync(cmd, args, { cwd, stdio: "inherit" });
   if (r.status !== 0) die(`${cmd} ${args.join(" ")} failed in ${cwd}`);
 };
 const titleCase = (s) =>
@@ -275,6 +276,8 @@ function init(o) {
   );
 
   run(target, process.execPath, ["tools/assets.mjs", "credits"]);
+  // Windows knows no "executable", and without it Git skips the push hook on Linux and macOS. So Git is told
+  if (process.platform === "win32") git(target, "update-index", "--add", "--chmod=+x", ".githooks/pre-push");
   if (o.install) run(target, "npm", ["ci", "--no-audit", "--no-fund"]);
 
   console.log(`\nbootstrapped "${name}" (${slug}) in ${target}`);

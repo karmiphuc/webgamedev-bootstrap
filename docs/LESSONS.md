@@ -84,6 +84,14 @@ These show the gates working on real defects, not hypothetical ones:
 4. **Phaser measured the stage before the HUD existed** (same class). Caught by the tightened smoke test; fixed by creating the renderer after the HUD.
 5. **The three.js camera cropped the field on portrait phones**, so taps missed. Caught by the phone e2e project; the camera now fits the playfield for any aspect ratio.
 
+## A bug no test could catch
+
+On Windows no game could be made at all. `bootstrap.mjs` and `npm run check` started `npm` and the tools in
+`node_modules/.bin` in a way Windows does not know, and the failed steps gave no reason. Every test was green, because
+every run was on Linux. Found on 2026-12-27 by making a game on a Windows PC. The self-test now runs there, too, a step
+that cannot start says why, and `tools/tool.mjs` is the one place that knows how to start a tool. **A promise is proved
+only on the systems the test ran on.**
+
 ## When a check says "clean" and is wrong (Code-Sculpted Armies)
 
 **In one line: green means "I found nothing". It does not mean "I looked".**
