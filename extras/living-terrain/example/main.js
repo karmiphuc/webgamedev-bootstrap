@@ -35,9 +35,10 @@ await Promise.all(['straw', 'green', 'soil', 'ash', 'strawN', 'soilN'].map(async
 const bin = async (f, T) => new T(await (await fetch('/assets/plants/' + f)).arrayBuffer())
 for (const k of kinds) k.levels = await Promise.all([0, 1, 2, 3].map(async (i) => ({ vertices: await bin(`${k.name}_${i}.v`, Float32Array), index: await bin(`${k.name}_${i}.i`, Uint32Array) })))
 const pics = landPictures(land), ground = createGround({ land: pics, mood, pictures }), plants = createPlants({ kinds, plants: land.plants, mood })
-const grass = createGrass({ land: pics, colour: ground.colour, sun: ground.sun, back: mood.back, wind: mood.wind, gust: mood.gust, width: fault === 'thin' ? 0.0004 : undefined, density: +(q.get('density') ?? 130) })
+const grass = createGrass({ land: pics, colour: ground.colour, sun: ground.sun, back: mood.back, wind: mood.wind, gust: mood.gust, density: +(q.get('density') ?? 130) })
 scene.add(ground.group, plants.group, grass.group)
 if (fault === 'nograss') grass.group.visible = false
+if (fault === 'sunk') grass.group.position.y = -3 // every count stays right
 
 // a parachute flare for the night: one light that throws shadows, swings and drifts
 let flare = null

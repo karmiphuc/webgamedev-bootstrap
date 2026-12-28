@@ -97,9 +97,10 @@ export function grassColour({ pale, tan, green, olive, wet = 0.15 }, sun) {
  * sun       uniform or Vector3, pointing to the sun
  * density   blades a square metre close by; full: how far (m) all of them stand; reach: where the last ones end
  * height    [short, tall] in metres; width: half a blade's width in metres
- * wind, gust, back (glow against the sun), basic: true for a game that lights nothing itself
+ * wind, gust, back (glow against the sun)
+ * lit       'lambert'; 'standard' where the sky is an environment picture, or the grass comes out too dark; 'none' for a game without lights
  */
-export function createGrass({ land, colour, sun, density = 130, full = 42, reach = 560, height = [0.26, 1.08], width = 0.0062, wind = 0.05, gust = 0, back = 0.55, basic = false, trample = true, emissive = null, limit = 12000 }) {
+export function createGrass({ land, colour, sun, density = 130, full = 42, reach = 560, height = [0.26, 1.08], width = 0.0062, wind = 0.05, gust = 0, back = 0.55, lit = 'lambert', trample = true, emissive = null, limit = 12000 }) {
   const L = land.changed ? land : landPictures(land), tZ = noiseTexture(), time = uniform(0), pixel = uniform(0.001), wet = uniform(1)
   const toSun = sun?.isNode ? sun : uniform((sun ?? new THREE.Vector3(0.39, 0.74, -0.54)).clone().normalize())
   const share = (d) => Math.min(1, Math.pow(full / Math.max(d, 1), FALL)), group = new THREE.Group()
@@ -107,7 +108,10 @@ export function createGrass({ land, colour, sun, density = 130, full = 42, reach
   // pressed grass: a small picture that goes along with the camera
   const P = 256, FIELD = 128, pressed = new Uint8Array(P * P), tP = picture(pressed, P, THREE.RedFormat, THREE.UnsignedByteType, true), centre = uniform(new THREE.Vector2(1e6, 1e6)), steps = []
 
-  const Mat = basic ? THREE.MeshBasicNodeMaterial : THREE.MeshLambertNodeMaterial, mat = new Mat({ side: THREE.DoubleSide })
+  const basic = lit === 'none', Mat = { none: THREE.MeshBasicNodeMaterial, lambert: THREE.MeshLambertNodeMaterial, standard: THREE.MeshStandardNodeMaterial }[lit]
+  if (!Mat) throw new Error(`lit: none, lambert or standard, not ${lit}`)
+  const mat = new Mat({ side: THREE.DoubleSide })
+  if (lit === 'standard') { mat.roughness = 1; mat.metalness = 0 }
   mat.name = 'living-grass'
   const tint = varying(vec3(0), 'vGrassTint'), facing = varying(vec3(0, 1, 0), 'vGrassFacing')
   mat.positionNode = Fn(() => {

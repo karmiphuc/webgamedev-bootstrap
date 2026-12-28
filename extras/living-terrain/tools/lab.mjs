@@ -46,7 +46,7 @@ async function visit(query, { window = false, minutes = 3 } = {}) {
   try {
     const end = new Promise((ok, no) => { stop = { ok, no } }); end.catch(() => {})
     server = await serve(0, { log: (t) => { if (/^(ERROR|WARN)/.test(t)) { bad.push(t); console.error(t); if (/^ERROR/.test(t)) stop.no(new Error('The page failed: ' + t.slice(0, 300))) } else try { said.push(JSON.parse(t)) } catch { said.push(t) } }, done: () => stop.ok() })
-    const profile = join(OUT, 'chrome'), full = new URLSearchParams({ ...query, ...(opt.aa && { aa: opt.aa }), ...(opt.w && !query.w && { w: opt.w }), ...(opt.h && !query.h && { h: opt.h }) }), url = `http://localhost:${server.address().port}/?${full}`
+    const profile = join(OUT, 'chrome'), full = new URLSearchParams({ ...Object.fromEntries(['aa', 'w', 'h'].filter((k) => opt[k]).map((k) => [k, opt[k]])), ...query }), url = `http://localhost:${server.address().port}/?${full}`
     const flags = ['--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check', '--enable-unsafe-webgpu', '--window-size=2560,1440', '--window-position=0,0', '--force-device-scale-factor=1', '--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding']
     if (cpu) flags.push('--use-webgpu-adapter=swiftshader', '--use-angle=swiftshader', '--no-sandbox'); else flags.push('--force-high-performance-gpu')
     child = spawn(chrome, [...flags, ...(window ? ['--start-fullscreen', '--app=' + url] : ['--headless=new', url])], { stdio: 'ignore', detached: !WIN })
@@ -91,8 +91,8 @@ const jobs = {
   },
   async prove() {
     if (!expected()) throw new Error('Nothing is expected yet: `shots`, look, `accept`')
-    // fault, and the check that has to notice it. Another check's cry is no proof.
-    const faults = { '': null, fewplants: /^plants /, nograss: /^grass /, pink: /^colour /, thin: /^(detail|colour|green) / }; let ok = true
+    // fault, and the check that has to notice it. Another check's cry is no proof: `nograss` must be seen in the picture, not only in the count
+    const faults = { '': null, fewplants: /^plants /, nograss: /^(detail|green|colour|middle|bright) /, pink: /^colour /, sunk: /^(detail|green|colour|middle|bright) / }; let ok = true
     for (const [f, by] of Object.entries(faults)) {
       const found = judge(await shotsOf('prove_' + (f || 'clean'), f ? { fault: f } : {})), hit = by ? found.some((t) => by.test(t)) : !found.length
       ok &&= hit; console.log(`${hit ? 'ok  ' : 'MISS'}  ${f || 'no fault planted'}: ${found.length ? found[by ? Math.max(0, found.findIndex((t) => by.test(t))) : 0] : 'nothing found'}${found.length > 1 ? `   (and ${found.length - 1} more)` : ''}`)

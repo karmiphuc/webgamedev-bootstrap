@@ -1,7 +1,7 @@
 // Shrubs and trees by the thousand: each kind in four levels, chosen for every single plant. Leaves are solid, not pictures
 // with holes: from a commander's height a leaf is two or three pixels, and cut-out pictures of that size sparkle.
 import * as THREE from 'three/webgpu'
-import { attribute, cameraPosition, clamp, dot, float, mix, normalLocal, normalize, positionLocal, pow, sin, time, transformNormalToView, uniform, varying, vec3 } from 'three/tsl'
+import { Fn, attribute, cameraPosition, clamp, dot, float, mix, normalLocal, normalize, positionLocal, positionPrevious, pow, sin, time, transformNormalToView, uniform, varying, vec3 } from 'three/tsl'
 
 const NEAR = 26, ROOM = [2000, 6000, 20000, 50000]
 
@@ -14,7 +14,11 @@ export function createPlants({ kinds, plants, mood }) {
   group.name = mat.name = 'living-plants'
   const A = attribute('placeA', 'vec4'), B = attribute('placeB', 'vec4'), turn = (v) => vec3(v.x.mul(B.x).add(v.z.mul(B.y)), v.y, v.z.mul(B.x).sub(v.x.mul(B.y)))
   const sway = sin(time.mul(1.1).add(A.x)).mul(0.012 * (1 + mood.gust * 2)).mul(positionLocal.y)
-  mat.positionNode = turn(positionLocal.mul(vec3(B.z, 1, B.z))).mul(A.w).add(A.xyz).add(vec3(sway, 0, sway))
+  mat.positionNode = Fn(() => {
+    const at = turn(positionLocal.mul(vec3(B.z, 1, B.z))).mul(A.w).add(A.xyz).add(vec3(sway, 0, sway)).toVar()
+    positionPrevious.assign(at)
+    return at
+  })()
   const glow = pow(clamp(dot(normalize(cameraPosition.sub(varying(A.xyz))).negate(), sun), 0, 1), 2)
   mat.colorNode = attribute('tint', 'vec3').mul(mix(vec3(...mood.leaves[0]), vec3(...mood.leaves[1]), varying(B.w))).mul(float(0.95).add(glow.mul(0.73 * mood.back)))
   mat.normalNode = transformNormalToView(turn(normalLocal))

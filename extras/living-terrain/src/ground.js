@@ -1,6 +1,6 @@
 // The ground itself, for a world that has none yet: scanned straw, green turf, soil and ash, mixed by the land's own pictures.
 import * as THREE from 'three/webgpu'
-import { Fn, attribute, cameraPosition, clamp, float, length, max, mix, normalize, positionLocal, positionWorld, smoothstep, texture, transformNormalToView, uniform, varying, vec2, vec3 } from 'three/tsl'
+import { Fn, attribute, cameraPosition, clamp, float, length, max, mix, normalize, positionLocal, positionPrevious, positionWorld, smoothstep, texture, transformNormalToView, uniform, varying, vec2, vec3 } from 'three/tsl'
 import { grassColour, noiseTexture } from './grass.js'
 
 const plain = (r, g, b, srgb) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t }
@@ -18,7 +18,11 @@ export function createGround({ land, mood, pictures = {}, soil = [0.3, 0.235, 0.
   const mat = new THREE.MeshStandardNodeMaterial({ roughness: 0.97, metalness: 0 })
   mat.name = 'living-ground'
   const here = positionLocal.xz.add(attribute('tile', 'vec2')), w = varying(here), d = length(positionWorld.sub(cameraPosition))
-  mat.positionNode = Fn(() => vec3(here.x, land.height(here).sub(positionLocal.y.mul(4)), here.y))()
+  mat.positionNode = Fn(() => {
+    const at = vec3(here.x, land.height(here).sub(positionLocal.y.mul(4)), here.y).toVar()
+    positionPrevious.assign(at) // the land stands still. Without this line temporal smoothing smears it
+    return at
+  })()
   // the same scan twice, turned and at another size, mixed by noise: no visible repeat
   const twice = (t, s) => { const r = vec2(w.x.mul(0.83).sub(w.y.mul(0.56)), w.x.mul(0.56).add(w.y.mul(0.83))); return mix(texture(t, w.div(s)), texture(t, r.div(s * 1.7)), smoothstep(0.42, 0.58, texture(tZ, w.div(23)).x)).rgb }
   // only the scan's detail is used; its colour is divided out, so the mood decides the hue
