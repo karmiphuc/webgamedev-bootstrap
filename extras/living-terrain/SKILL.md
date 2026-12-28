@@ -43,7 +43,10 @@ Copy what you need from `src/` into the game; they use the game's own `three`.
 const grass = createGrass({
   land: { heights, count, step, half, cover, diagonal: 'sw-ne' }, // heights: count x count, `step` metres apart
   colour: (xz, c) => groundColourAt(xz),                          // TSL. The ground's own colour, without its finest detail
-  sun, lit: 'standard', density: 110, reach: 520,
+  sun, density: 84, reach: 520,
+  lit: 'soft', lights: [sunLight],                                // the sun and its shadow for each pixel
+  sky: (normal) => skyLightOn(normal),                            // TSL. All other light, for each point of a blade
+  lamps: () => explosionLights,
 })
 scene.add(grass.group)
 grass.update(camera, heightOfThePictureInPixels, seconds, { focus }) // every picture, before drawing
@@ -56,7 +59,9 @@ grass.changed(i0, j0, i1, j1)                                        // after a 
 What goes wrong, in the order it usually does:
 
 - **Grass floats or sinks on slopes:** `diagonal` must be the way the ground's squares are cut into triangles (`'none'` if they are not).
-- **Too dark:** the game is lit by an environment picture. Use `lit: 'standard'`.
+- **Too dark:** the game is lit by an environment picture. Use `lit: 'soft'` and read that picture in `sky` (`pmremTexture(scene.environment, normal, 1)`). `'standard'` looks the same and costs three times as much.
+- **A desert turns into a lawn:** keep the game's own settings for how much grows where. For sparse land choose patches first, then thin the grass in them.
+- **Black grass:** a varying that is set inside an `If` arrives as nothing. Set it after the branch.
 - **The meadow has pale holes:** the ground's scan has bare spots of its own, and `colour` copies them. Pull it half way to the scan's average (a high mip level).
 - **Smears with temporal smoothing (TRAA):** everything with its own `positionNode` has to set `positionPrevious`. These parts do; the game's own may not. MSAA and TRAA cannot be used together.
 - **Feet and small rocks disappear:** players must read units. Press the grass under units that stand still, too, not only when they step, and keep `height` below the knee of the smallest thing that matters.
@@ -80,7 +85,7 @@ In a game, do this:
 1. The same four cameras, old and new: walking height, a unit's height, the usual play height, the highest.
 2. Open the pictures. A count of blades that is right says nothing: grass three metres below the ground has the right count.
 3. Give a fresh agent only the pairs, shuffled and unnamed, and ask for the better one and for every flaw in both. Mend what it finds, or say that you did not.
-4. Speed without a limit on pictures a second, old and new in one run. A card with nothing to do slows itself down, so times under a limit cannot be compared.
+4. Speed by timestamps on the graphics card (`trackTimestamp`), variants shuffled within one page, without a limit on pictures a second. Time from picture to picture is not enough: where the processor is the slower one, it hides what the card does. Open the pictures of the very version you measured: a broken one can be fast.
 5. Say what you did not look at.
 
 ## What was tried, and what was not
@@ -92,7 +97,7 @@ Measured on one PC (Radeon RX 9070 XT, Windows, Chrome 159, 2560 x 1440 unless n
 | The example, 20 seconds of panning and zooming | 144 pictures a second (the screen's limit), longest gap 8.5 ms |
 | Planted faults | 4 of 4 found, nothing found where none was planted |
 | Flicker against four times the points, aim 1.5 or less | MSAA 2.1 and 1.7: **missed**. TRAA 0.87 and 0.69: met, for 11 to 14 % less fine detail |
-| Grass alone in an existing game (1920 x 1080, no limit) | 0.1 to 0.75 ms more for each picture, depending on the view |
+| Grass alone in an existing game (2560 x 1440, graphics-card time by timestamp) | 0.2 to 0.9 ms for each picture, depending on the view. It was 3.2 ms before `'soft'`, finer steps of density and skipping blades that are not drawn |
 | Shuffled pairs from that game, one fresh judge | better in 3 of 4 views, no difference in the highest. The judge saw a version before the last mends |
 
 So use TRAA where the game can.
