@@ -52,7 +52,7 @@ Every game carries `docs/CHARTER.md` with three tiers:
 | Assets | `provenance.json` register, licence policy, pinned SHA-256, hard-alpha / grid / palette checks, contact sheets, generated CREDITS | coherent look, no licence surprises |
 | Visual guidance | ART_DIRECTION with measured-reference table, style gate, animation rules, review checklist; `npm run evidence` captures | the look is reviewed, not hoped for |
 | Tests | locked + game tests in Node, soak with budgets, browser tests on desktop/tablet/phone against `dist/` (offline, sub-path, Node-vs-browser state hash, pixel golden) | lean, deterministic, catches real defects |
-| Agents | CHARTER (locked / defaults / open), AGENTS.md session routine + definition of done + traps, GAME_NOTES, CLAUDE.md, 7 skills | a fresh agent knows the rules in one read |
+| Agents | CHARTER (locked / defaults / open), AGENTS.md session routine + definition of done + traps, GAME_NOTES, CLAUDE.md, 9 skills | a fresh agent knows the rules in one read |
 | Locks | `tests/locked/*` via a small `src/sim/testkit.ts` adapter, save-shape guard, `tests/e2e/locked.spec.ts`, pre-push hook, `tools/pr-gate.mjs`, `bootstrap.manifest.json` | breaking a rule that matters takes the owner's label |
 | Delivery | GitHub Actions: gate → soak → browser tests → Pages deploy (blocked for `private-personal`) → live commit verification; offline service worker | test what ships; play offline |
 
@@ -79,6 +79,8 @@ Not copied into games, and no game needs them: tools with their own instructions
 
 Every game brings [frame-budget](template/.claude/skills/frame-budget/SKILL.md) with it: what does each part of the picture cost, and
 does the game keep to its number? It also works on any other three.js game: `node template/.claude/skills/frame-budget/scripts/frame.mjs FOLDER`.
+And [compact-game-audio](template/.claude/skills/compact-game-audio/SKILL.md): what do the sounds take in memory once decoded, and how to halve it.
+It works on any folder of sounds: `node template/.claude/skills/compact-game-audio/scripts/audit.mjs FOLDER`.
 
 ## Maintaining the bootstrap
 

@@ -74,6 +74,14 @@ Guidance, not enforced by a gate, unless the last column names a file a game rec
 | Eight test limits were loosened over two pull requests | List old value, new value and reason in the PR, so that the owner can object | template AGENTS.md traps |
 | The town's textures did not fit the memory of a machine without a graphics chip, and the page was killed | Shrink textures at load for test captures (the kit has no tool for that). Such a machine never proves frame rate or feel | template AGENTS.md traps (second half) |
 
+## Sound (Dustline)
+
+| What happened | Lesson | Where it lives here |
+| --- | --- | --- |
+| 12 MB of sound files took 126 MB in memory, the limit, and new sounds did not fit | A decoded sound takes 4 bytes a sample, whether it plays or not. Kept with 16 bits and laid out when played, the same sounds took 63 MB and at most 20 more | `compact-game-audio` skill |
+| "Lossless" was said, and the loss was given from six sounds; over all 599 the worst was 8 dB nearer | Measure every file, and say the number instead of the word | `compact-game-audio` skill |
+| A search for new recordings began, while the library in use already held three real ones | Look into the sources you have first, then read the licence on each page | ASSET_SOURCING |
+
 ## Bugs this bootstrap's own tests caught while it was built
 
 These show the gates working on real defects, not hypothetical ones:

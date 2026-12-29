@@ -75,7 +75,7 @@ game never depends on Susuki.
 | Painted / rendered sprites | PNG or WebP | set `"pixelArt": false` on the pack; keep a fixed scale per actor |
 | 3D models | GLB (glTF binary) | record poly count; pin the source revision |
 | Music | MP3 or OGG, ~96 kbps stereo | one track loaded at a time |
-| SFX | MP3 or OGG, ~64 kbps mono, < 1 s | `budgets.audioFileBytes` per file |
+| SFX | MP3 or OGG, ~64 kbps mono, < 1 s | `budgets.audioFileBytes` per file. In memory a sound takes 4 bytes a sample whatever the file weighs: `compact-game-audio` skill |
 | Total shipped assets | — | `budgets.assetBytes` |
 
 ## 5. Tools
