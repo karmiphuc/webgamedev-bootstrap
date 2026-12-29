@@ -29,6 +29,7 @@ Then, as needed: [FIDELITY](docs/FIDELITY.md) (reference vs delivered),
 | Visual evidence for review | `npm run evidence` | screenshots in `docs/evidence/v<version>/` |
 | Asset gate / tools | `npm run assets -- validate \| hash \| add \| credits \| inspect \| sheet` | see docs/ASSETS.md |
 | What is slow? (three.js games, on a computer with a graphics card) | `node .claude/skills/frame-budget/scripts/frame.mjs . --query new` | the parts of the picture, the dearest first; `--check` fails over the budget |
+| What do the sounds take in memory? | `node .claude/skills/compact-game-audio/scripts/audit.mjs public/assets` | MB once decoded, and what the `compact-game-audio` skill would save |
 | Before opening a PR | `npm run pr-gate` | `pr-gate passed` (locked files, visual review, decisions) |
 | After a deliberate save-shape change | `npm run schema:accept` | records the new shape (only after a `SCHEMA` bump) |
 

@@ -10,6 +10,7 @@
 //   D. locks: pre-push refuses main, PR gate (owner label, visual review,
 //      decision records, a PR that changes the lock itself, append-only fixtures), save shape guard
 //   E. the devblog skill's facts.sh, in small odd repositories; the use-susuki baker's refusals
+//   F. the measuring tools: living terrain, frame budget, compact audio, old against new
 //
 //   node scripts/selftest.mjs [--only canvas,three] [--fast]   (--fast: no browser tests/soak)
 //
@@ -480,6 +481,19 @@ try {
   }
   // ---------------------------------------------------------------- F
   expect("F living terrain: the land keeps its rules, and each planted fault is found", node([join(ROOT, "extras/living-terrain/tools/land-check.mjs")], ROOT), { text: /keeps its 6 rules/ });
+  const audio = join(ROOT, "template/.claude/skills/compact-game-audio");
+  expect("F compact audio: the audit explains itself", node([join(audio, "scripts/audit.mjs"), "--help"], ROOT), { text: /FOLDER/ });
+  expect("F compact audio: the store halves, keeps to its limit, and never lays out twice what still sounds", node([join(ROOT, "scripts/compact-audio.test.mjs")], ROOT), { text: /keeps its 7 promises/ });
+  if (only.includes("canvas") && !fast) {
+    // In a real browser: a stereo sound with the same on both sides is named, one that is no sound does not stop the rest
+    const sounds = join(work, "sounds"), rate = 48000, wav = Buffer.alloc(44 + rate * 4);
+    mkdirSync(sounds, { recursive: true });
+    wav.write("RIFF", 0); wav.writeUInt32LE(36 + rate * 4, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(2, 22);
+    wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate * 4, 28); wav.writeUInt16LE(4, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(rate * 4, 40);
+    for (let i = 0; i < rate; i++) for (const c of [0, 2]) wav.writeInt16LE(Math.round(9000 * Math.sin(i / 17)), 44 + i * 4 + c);
+    writeFileSync(join(sounds, "twin.wav"), wav); writeFileSync(join(sounds, "broken.mp3"), "no sound");
+    expect("F compact audio: the audit measures in a browser", node([join(audio, "scripts/audit.mjs"), sounds, "--json"], join(work, "canvas-game")), { text: /"decodedMB":0\.4,"packedMB":0\.2,[^]*"stereoButSameOnBothSides":\["twin\.wav"\],"failed":\["broken\.mp3/ });
+  }
   const frame = join(ROOT, "template/.claude/skills/frame-budget/scripts/frame.mjs");
   expect("F frame budget: the tool starts and explains itself", node([frame, "--help"], ROOT), { text: /--prove/ });
   if (only.includes("three") && !fast) {
