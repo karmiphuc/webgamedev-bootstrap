@@ -496,6 +496,7 @@ try {
   }
   const frame = join(ROOT, "template/.claude/skills/frame-budget/scripts/frame.mjs");
   expect("F frame budget: the tool starts and explains itself", node([frame, "--help"], ROOT), { text: /--prove/ });
+  expect("F frame budget: the ladder goes down, comes back and does not flicker", node([join(ROOT, "scripts/ladder.test.mjs")], ROOT), { text: /keeps its 16 promises/ });
   if (only.includes("three") && !fast) {
     // Does it tell the truth? Faults are planted in a new game, and the tool has to notice each of them. No graphics card needed
     const dir = join(work, "three-game"), out = join(work, "frame.json"), file = join(dir, "src/render/three.ts"), rules = join(dir, "src/sim/sim.ts");

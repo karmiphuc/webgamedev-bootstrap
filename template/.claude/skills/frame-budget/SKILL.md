@@ -56,6 +56,8 @@ Guesses about what is slow are often wrong. A part that everybody suspects may b
 
 Halve the dearest part. Compare pictures at the distance people play at. Same look? Halve again. Stop at the last step nobody can see, then measure again. One change at a time, on the same view and size.
 
+"Nobody can see" is a claim, so test it. Stop the game's clock, draw both versions of that one moment, and give a fresh agent the pairs: shuffled, unnamed, at true size first and enlarged after. Slip in one pair that is the same picture twice. A judge who finds a difference there is guessing.
+
 Never make the look worse to reach the number without telling the owner. Show both pictures and both times.
 
 ## 5. Let the game fit itself
@@ -67,6 +69,18 @@ import { costOf, fitTo } from './budget.js'
 await fitTo({ budget: 1.67, cost: () => costOf({ renderer, draw: drawOnePicture, show: (on) => (grass.visible = on) }),
   apply: (amount) => grass.setAmount(amount), least: 0.25 }) // under a quarter it looks bald: then it is switched off
 ```
+
+`fitTo` decides once. Where the load changes while people play (battles that grow, a camera that goes far out), copy `scripts/ladder.js` as well. It times whole pictures all the time (WebGL), goes down a step above the budget and up again when there is room, without flickering between two:
+
+```js
+import { createLadder, watchPictures } from './ladder.js'
+const ladder = createLadder({ budget: 14, steps: 3 }), watch = watchPictures(renderer, (ms) => ladder.hear(ms))
+// in the loop, around everything that draws one picture:
+watch.begin(); drawOnePicture(); watch.end(); makeCheaper(ladder.step) // yours: 0 everything ... 3 the thriftiest
+if (!watch.works) { /* no clock here (all Macs, many browsers): step 0 stays, so give the player a setting */ }
+```
+
+Order the steps by what people notice, not by what they save: soldiers that keep the second finest shape a little closer were not seen, the simplest shape too early lost the emblems on their horses. A step back up is tried below 55 % of the budget only. On a fast card it never leaves step 0; to see it work, set `budget: 0.1` once.
 
 ## 6. Keep it
 
@@ -83,6 +97,8 @@ Run `--check` before a pull request that changes what is drawn, on a computer wi
 - **A card dozes when it has little to do** and then seems slower. Keep it busy, and let "with" and "without" take turns.
 - **An all-green test that measured nothing.** The tool fails if the whole scene seems to cost nothing. Keep that.
 - **Apple's own clock counts twice.** There the clock on the wall is used, which also counts the processor's share. The report always says which clock it was: never compare one with the other. When the tool says the processor is slower, the numbers of the card are too coarse to judge a part by.
+- **A picture that was never drawn is fast.** Reading from the picture that is being drawn makes the browser refuse, and only the console says so. Open the picture of every version you time.
+- **Models that come later.** Finer shapes are often cut or loaded in quiet moments. Timed before they were there, a saving of 20 % came out as nothing.
 - **Parts hide each other**, so they do not add up. Something small can be dear because it covers the screen.
 - **Less than the noise is nothing.** Parts too small to tell are counted, not listed.
 

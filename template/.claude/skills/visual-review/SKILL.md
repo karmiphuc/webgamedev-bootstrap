@@ -17,6 +17,8 @@ description: Review how the game looks after any visual, animation, HUD or layou
    one: one good direction says nothing about the others.
 5. Compare against the approved baseline in docs/ART_DIRECTION.md and (privately) the reference
    capture. Go through the checklist in docs/ART_DIRECTION.md §7.
+   Is the change meant to be invisible (faster, simpler models, a clean-up)? Then don't ask yourself. Give a fresh agent the old and
+   the new picture of the same stopped moment, shuffled and unnamed, with one pair that is the same picture twice to catch guessing.
 6. Write `docs/evidence/v<version>/REVIEW.md` with numbered findings (P1/P2/P3), the files that
    show them (relative image links) and a `## Verdict` that begins with "Accept". The PR gate requires this for
    every PR touching visual files; commit the images you link. State what you could not verify (e.g. real-device performance).
