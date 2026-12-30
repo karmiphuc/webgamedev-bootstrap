@@ -10,7 +10,7 @@
 //   D. locks: pre-push refuses main, PR gate (owner label, visual review,
 //      decision records, a PR that changes the lock itself, append-only fixtures), save shape guard
 //   E. the devblog skill's facts.sh, in small odd repositories; the use-susuki baker's refusals
-//   F. the measuring tools: living terrain, frame budget, compact audio, old against new
+//   F. the measuring tools: living terrain, frame budget, compact audio, fast test start, old against new
 //
 //   node scripts/selftest.mjs [--only canvas,three] [--fast]   (--fast: no browser tests/soak)
 //
@@ -497,6 +497,7 @@ try {
   const frame = join(ROOT, "template/.claude/skills/frame-budget/scripts/frame.mjs");
   expect("F frame budget: the tool starts and explains itself", node([frame, "--help"], ROOT), { text: /--prove/ });
   expect("F frame budget: the ladder goes down, comes back and does not flicker", node([join(ROOT, "scripts/ladder.test.mjs")], ROOT), { text: /keeps its 16 promises/ });
+  expect("F fast test start: only finished shaders are handed on, whole or not at all, and a fault never stops a run", node(["--test", join(ROOT, "extras/fast-test-start/warm.test.mjs")], ROOT), { text: /pass 12[^]*fail 0/ });
   if (only.includes("three") && !fast) {
     // Does it tell the truth? Faults are planted in a new game, and the tool has to notice each of them. No graphics card needed
     const dir = join(work, "three-game"), out = join(work, "frame.json"), file = join(dir, "src/render/three.ts"), rules = join(dir, "src/sim/sim.ts");
