@@ -109,16 +109,7 @@ What made it cheap. **These numbers are from the first version, inside Crownvale
 On the owner's strong PC the whole picture takes 1.4 ms. So look for the dearest shader on the screen first and run it on fewer points; the number of blades matters far less.
 **The trick with the ground pays only where the ground's shader is long.** In `example/webgl.html` the ground is a plain Lambert material, and there grass costs 2.5 times the ground alone.
 
-**Distance without perspective is zoom.** Everything in view is equally far away, so there is nothing to thin out by distance; `near`, `far` and `fade` do it by zoom. Blades are then 4 to 9 % of the picture, and finer steps can save no more than that. What else was tried on the same picture (48 riders, 240 men, software renderer, each judged blind at 2560 x 1440):
-
-| Idea | Saves | Seen? |
-| --- | --- | --- |
-| Soldiers keep the second finest shape for closer views | 16 to 23 % close in | no: kept |
-| On the whole-map view the ground reads its small picture at half size, where grass would be thick | 11 to 16 % | hardly: kept, for slow cards only |
-| Soldiers take the simplest shape at medium zoom | 11 to 22 % | the lilies on the horse cloths were gone: dropped |
-| Trees become clumps sooner | 3 to 5 % | leaves were lost: dropped |
-
-Crownvale takes the kept ones only on a card that needs more than 14 ms: `scripts/ladder.js` of the `frame-budget` skill.
+**Distance without perspective is zoom.** Everything in view is equally far away, so there is nothing to thin out by distance; `near`, `far` and `fade` do it by zoom. The blades were 4 to 9 % of a picture (software renderer), and finer steps can save no more than that. On the whole-map view, where no blade stands, the ground can still read its small picture, at half size: 11 to 16 % less, and a blind judge hardly saw it. Crownvale does that on slow cards only, with `scripts/ladder.js` of the `frame-budget` skill.
 
 - **A picture must not be read while it is drawn.** The browser then refuses to draw, says so only in the console, and the timing looks wonderful (0.66 instead of 0.81 here). Open the picture of every version you time.
 - The shadows on the blades are those of the last picture. It was not noticed in Crownvale; a very fast unit may show it.

@@ -73,10 +73,14 @@ await fitTo({ budget: 1.67, cost: () => costOf({ renderer, draw: drawOnePicture,
 `fitTo` decides once. Where the load changes while people play (battles that grow, a camera that goes far out), copy `scripts/ladder.js` as well. It times whole pictures all the time (WebGL), goes down a step above the budget and up again when there is room, without flickering between two:
 
 ```js
+import { createLadder, watchPictures } from './ladder.js'
 const ladder = createLadder({ budget: 14, steps: 3 }), watch = watchPictures(renderer, (ms) => ladder.hear(ms))
+// in the loop, around everything that draws one picture:
+watch.begin(); drawOnePicture(); watch.end(); makeCheaper(ladder.step) // yours: 0 everything ... 3 the thriftiest
+if (!watch.works) { /* no clock here (all Macs, many browsers): step 0 stays, so give the player a setting */ }
 ```
 
-Order the steps by what people notice, not by what they save. On a fast card it never leaves step 0.
+Order the steps by what people notice, not by what they save: soldiers that keep the second finest shape a little closer were not seen, the simplest shape too early lost the emblems on their horses. A step back up is tried below 55 % of the budget only. On a fast card it never leaves step 0; to see it work, set `budget: 0.1` once.
 
 ## 6. Keep it
 
