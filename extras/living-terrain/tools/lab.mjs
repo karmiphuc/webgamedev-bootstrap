@@ -7,7 +7,7 @@
 //   node tools/lab.mjs pan [mood] [times] 20 seconds of moving and zooming in a window that shows. Leave the computer alone meanwhile
 //   node tools/lab.mjs sparkle            how much more the grass flickers than the same picture with four times the points
 //   node tools/lab.mjs clip [mood]        a film of 10 s, drawn picture by picture (says nothing about speed). Needs ffmpeg
-//   node tools/lab.mjs webgl              the grass for WebGLRenderer (src/grass-webgl.js): draws, judges, and plants its own faults. No scans needed
+//   node tools/lab.mjs webgl              the grass for WebGLRenderer (src/grass-webgl.js): draws, judges, and plants ten faults. No scans needed
 // Also: aa=traa  w=1920  h=1080  chrome=PATH  cpu (no graphics card: slow, for trying whether it runs at all)
 import { spawn, spawnSync } from 'node:child_process'
 import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -101,20 +101,25 @@ const jobs = {
     console.log(ok ? 'Every planted fault was found, and nothing was found where none was planted.' : 'A check is blind or cries wolf: mend it before you trust it.'); process.exitCode = ok ? 0 : 1
   },
   async webgl() {
+    let near = 0
     const see = async (fault) => { const { said, bad } = await visit({ mode: 'check', ...(fault && { fault }) }, { page: 'example/webgl.html', minutes: cpu ? 10 : 3 }), o = said.find((s) => s.shot), out = [], mean = (a) => a.reduce((x, y) => x + y) / 3
       for (const b of bad) out.push('page: ' + b.slice(0, 200))
       if (o.gl) out.push('page: WebGL error ' + o.gl)
       for (const c of [0, 1, 2]) if (Math.abs(o.grass[c] / o.bare[c] - 1) > 0.15) { out.push(`colour: the meadow (${o.grass.map(Math.round)}) is not the colour of its ground (${o.bare.map(Math.round)})`); break }
+      { const [a, b] = o.part.map((p) => p.map((v) => v / mean(p))), d = Math.max(...a.map((v, i) => Math.abs(v - b[i]))); if (d > 0.08) out.push(`colour: the grass has another hue than the ground under it (${o.part.map((p) => p.map(Math.round)).join(' to ')}, ${d.toFixed(2)} apart)`); else if (!fault) near = d }
       if (o.middle[1] < o.middle[0] * 2) out.push(`detail: no blades to see in the middle (${o.middle.map((v) => v.toFixed(1)).join(' to ')})`)
-      if (o.corner[1] < o.corner[0] * 2) out.push(`edge: no blades in the corner of the picture (${o.corner.map((v) => v.toFixed(1)).join(' to ')})`)
+      o.corners.forEach(([a, b], i) => { if (b < a * 2) out.push(`edge: no blades in the ${['bottom left', 'bottom right', 'top left', 'top right'][i]} corner (${a.toFixed(1)} to ${b.toFixed(1)})`) })
+      if (o.road > 12) out.push(`road: grass over the road (differs by ${o.road.toFixed(0)})`)
+      if (o.second > 1) out.push(`second: another camera sees something else than the ground (differs by ${o.second.toFixed(0)})`)
+      if (o.gone > 1) out.push(`gone: after dispose() the ground is not what it was (differs by ${o.gone.toFixed(0)})`)
       if (o.press[0] < 2 || o.press[1] > 0.5 || o.press[2] > 0.5) out.push(`press: trodden grass changes the picture by ${o.press[0].toFixed(1)}, untrodden by ${o.press[1].toFixed(1)}, and risen again by ${o.press[2].toFixed(1)}`)
       if (o.yard > 12) out.push(`yard: grass on swept ground (differs by ${o.yard.toFixed(0)})`)
       return { o, out } }
     let ok = true
-    for (const [f, by] of Object.entries({ '': null, selfread: /^(page|colour)/, nopress: /^press/, everywhere: /^yard/, edges: /^edge/ })) {
+    for (const [f, by] of Object.entries({ '': null, selfread: /^page/, pink: /^colour/, float: /^road/, topless: /^edge: .* top/, edges: /^edge: .* bottom/, everywhere: /^yard/, nopress: /^press/, bigfeet: /^press/, pasted: /^second/, stuck: /^gone/ })) {
       const { o, out } = await see(f), hit = by ? out.some((t) => by.test(t)) : !out.length; ok &&= hit
       console.log(`${hit ? 'ok  ' : by ? 'MISS' : 'FAIL'}  ${f || 'no fault planted'}: ${out.join(' | ') || 'nothing found'}`)
-      if (!f) console.log(`      ${o.blades} blades in ${o.squares} of ${o.of} squares. With grass a picture took ${(o.time[1] / o.time[0]).toFixed(2)} times as long as the ground alone (${o.time.map((t) => t.toFixed(1)).join(' to ')} ms${cpu ? ', without a graphics card' : ''}). Open out/webgl.jpg`)
+      if (!f) console.log(`      hue ${near.toFixed(2)} apart from its ground (0.08 is too much). ${o.blades} blades in ${o.squares} of ${o.of} squares. With grass a picture took ${(o.time[1] / o.time[0]).toFixed(2)} times as long as the ground alone (${o.time.map((t) => t.toFixed(1)).join(' to ')} ms${cpu ? ', without a graphics card' : ''}). Open out/webgl.jpg and out/webgl_hill.jpg`)
     }
     process.exitCode = ok ? 0 : 1
   },

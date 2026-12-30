@@ -20,7 +20,7 @@ Say these to yourself before you write a line. They matter more than any texture
 
 - Look at what the game has. Land, light, trees or grass of its own that work stay. In a game with its own ground, take `grass.js` and nothing else.
 - **WebGLRenderer and an OrthographicCamera** (strategy, city, tactics)? Take `grass-webgl.js` and read "Grass for WebGLRenderer" below. The rest of this list is for `grass.js`.
-- It needs `WebGPURenderer` and TSL (`three/webgpu`). Tried with three 0.187 and 0.188. The kit's own `three` preset is pinned to 0.180 with the WebGL renderer: **not tried there.** Say so, and ask before you change a renderer.
+- It needs `WebGPURenderer` and TSL (`three/webgpu`). Tried with three 0.187 and 0.188. The kit's own `three` preset is pinned to 0.180 with the WebGL renderer and a camera with perspective: neither `grass.js` nor `grass-webgl.js` fits it as it is. Say so, and ask before you change a renderer.
 - Keep the old look behind a switch (such as `?grass=old`) until the owner has chosen. You need it for old-against-new anyway.
 
 - **Speed is a requirement, with a number.** Agree on it with the owner before you wire anything in: how many milliseconds of a picture may the ground cost, and on which graphics card? Without an answer take 1.67 ms, a tenth of a picture at 60 a second. Then:
@@ -84,13 +84,19 @@ What goes wrong, in the order it usually does:
 import { createMeadow } from './grass-webgl.js'
 const meadow = createMeadow({ renderer, ground, land }) // before the first picture and before any warm-up of the shaders. `land` as above
 scene.add(meadow.mesh)
-meadow.update(scene, camera, seconds)                   // every picture, the last thing before renderer.render(scene, camera)
+meadow.update(scene, camera, seconds)                   // the last thing before every render of the scene that shall show grass. A minimap drawn without it shows the ground alone
 meadow.press(x, z, r); meadow.changed(i0, j0, i1, j1); meadow.set({ amount: 0.5, on: true })
 ```
 
-All numbers are in the game's own units; the defaults fit a man about 1.5 high. If the scene is drawn into a picture first, give that as the fourth thing to `update`.
+All numbers are in the game's own units; the defaults fit a man about 1.5 high.
 
-What made it cheap, measured in Crownvale II (its ground has a long shader), by the software renderer, against the meadow the game had before:
+- The land is a square around the origin, and the ground's mesh is not moved or turned: the blades would stay where they were.
+- The scene is drawn into a picture first? Give that as the fourth thing to `update`. Drawing into a part of the screen (`setViewport`) does not work: use a picture.
+- **Selection rings and decals on the ground vanish under the blades.** Put them on `meadow.layer` alone (`mark.layers.set(meadow.layer)`, with `depthTest: false`): then they are painted into the small picture of the ground, and so onto the grass. The game must not use that layer for anything else (`layer`, 7 unless you say so).
+- `createMeadow` and `press` work on the processor: 0.7 s for a cover of 1025 x 1025 points here, 2.3 s for 2049. Keep `coverCount` at 513 or less, and press where units stop, not for every step.
+- Lay it over an old meadow only behind a switch, `set({ on })`, until the owner has chosen.
+
+What made it cheap. **These numbers are from the first version, inside Crownvale II** (its ground has a long shader), by the software renderer, against the meadow the game had before:
 
 | Step | Whole picture |
 | --- | --- |
@@ -104,7 +110,7 @@ On the owner's strong PC the whole picture takes 1.4 ms. So look for the dearest
 **The trick with the ground pays only where the ground's shader is long.** In `example/webgl.html` the ground is a plain Lambert material, and there grass costs 2.5 times the ground alone.
 
 - **A picture must not be read while it is drawn.** The browser then refuses to draw, says so only in the console, and the timing looks wonderful (0.66 instead of 0.81 here). Open the picture of every version you time.
-- The shadows on the blades are those of the last picture. Nobody sees it.
+- The shadows on the blades are those of the last picture. It was not noticed in Crownvale; a very fast unit may show it.
 - Values that run along a blade shoot past its ends, because it is thinner than a point, and that sparkles. Take what you can once for each blade (`flat`), clamp the rest.
 - A new material that uses `Math.random` (three gives everything an id) moves the game's own dice. Lend it other dice, or replays change.
 
@@ -113,11 +119,10 @@ On the owner's strong PC the whole picture takes 1.4 ms. So look for the dearest
 An owner rejected two versions of a hill and a strict reviewer a third. This is what was wrong with them, and what it took:
 
 - **"Waves in the slope."** Under a low sun everything small that lies side by side reads as waves. There were three kinds: rills that simulated rain cuts a tile or two apart (smooth them away, keep what water does on a larger scale); the meadow's own patches, projected from above, which line up on a tilted face (let them fade out with the slope); and long thin shadows where the sun only grazes (fade them out below about a third of its height).
-- **"Too soft and round."** A dome is no hill. A crest that winds and dips, spurs reaching out of it with gullies between, 5 to 9 man-heights apart and never alike, steep above and flattening towards the foot: `hill()` in `example/webgl.js`.
+- **"Too soft and round."** A dome is no hill. A crest that winds and dips, spurs reaching out of it with gullies between, 5 to 9 man-heights apart and never alike, steep above and flattening towards the foot: `hill()` in `example/webgl.js`, to be seen in `out/webgl_hill.jpg`.
 - **Stains and scraps.** Bare earth in the middle of a green slope looks like a stain, small loose stones like paper. Grass all over is better than either; rock only as large outcrops that also stop walkers.
 - **Felt.** A smooth ground with single tufts on it looks like felt, however good the tufts are. Real grass hides the ground.
 - Mesh and light: two points on a man's height are enough for land this smooth. Light the ground by the slope of the heights, not by the normals of a merged mesh.
-- A hill changes the game's rules. Measure that with 30 battles, not 6: with 6 the slope seemed to decide who dies, with 30 it did not.
 
 ## A start that does not take ages
 
@@ -133,7 +138,7 @@ Everything that draws waits for its turn at the screen, with the same lock as `r
 ```sh
 npm ci && node tools/assets.mjs      # once: about 95 MB of CC0 scans from Poly Haven, not in Git. Needs ffmpeg
 node tools/land-check.mjs            # the land's rules and their faults. No browser, half a second
-node tools/lab.mjs webgl             # the grass for WebGLRenderer, with planted faults. Needs no scans. Then open out/webgl.jpg
+node tools/lab.mjs webgl             # the grass for WebGLRenderer, with ten faults planted. Needs no scans. Then open out/webgl.jpg and out/webgl_hill.jpg
 node tools/lab.mjs serve             # look at it yourself
 node tools/lab.mjs shots             # four pictures, measured against example/expected.json
 node tools/lab.mjs prove             # plants four faults. Do this before you trust `shots`
@@ -165,7 +170,7 @@ Measured on one PC (Radeon RX 9070 XT, Windows, Chrome 159, 2560 x 1440 unless n
 
 So use TRAA where the game can.
 
-**`grass-webgl.js`**: its check was run without a graphics card only (Linux, Chromium 159, three 0.188, software renderer, 30 December 2026). In Crownvale its forerunner ran on the owner's card as well: 1.4 ms for the whole picture. Flicker there, against four times the points: 1.25 to 1.28, the old meadow 1.28 to 1.34.
+**`grass-webgl.js`**: its check was run without a graphics card only (Linux, Chromium 159, three 0.188 and 0.180, software renderer, 30 December 2026). Also used once each with Standard, Phong, Toon and Basic grounds, fog, a point light, zoom, twice the points and a picture as target. In Crownvale its forerunner ran on the owner's card as well: 1.4 ms for the whole picture. Flicker there, against four times the points: 1.25 to 1.28, the old meadow 1.28 to 1.34.
 
 **Not tried:** `grass-webgl.js` on a weak graphics card, on a phone, on a tilted or moving ground, with a perspective camera (it refuses). A phone. Ghosts behind moving units with TRAA. Craters in a running fight. Panning in the three other moods. The kit's own `three` preset.
 
