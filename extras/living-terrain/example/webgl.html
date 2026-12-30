@@ -1,0 +1,5 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Living terrain with WebGL</title>
+<style>html,body{margin:0;background:#a9b4bd;overflow:hidden}canvas{width:100vw;height:100vh;display:block}#hud{position:fixed;left:12px;bottom:12px;padding:7px 11px;background:#1c1f18d9;color:#e9e2cc;font:14px system-ui}#hud:empty{display:none}</style>
+<script>const tell=t=>fetch('/log',{method:'POST',body:t}).catch(()=>{});addEventListener('error',e=>tell('ERROR '+e.message+' '+(e.filename||'')+':'+e.lineno));addEventListener('unhandledrejection',e=>tell('ERROR '+(e.reason?.stack||e.reason)));for(const k of['warn','error']){const f=console[k];console[k]=(...a)=>{f(...a);tell(k.toUpperCase()+' '+a.join(' ').slice(0,900))}}</script>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<div id="hud"></div><script type="module" src="/example/webgl.js"></script></html>

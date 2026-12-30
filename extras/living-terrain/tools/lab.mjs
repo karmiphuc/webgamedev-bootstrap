@@ -7,6 +7,7 @@
 //   node tools/lab.mjs pan [mood] [times] 20 seconds of moving and zooming in a window that shows. Leave the computer alone meanwhile
 //   node tools/lab.mjs sparkle            how much more the grass flickers than the same picture with four times the points
 //   node tools/lab.mjs clip [mood]        a film of 10 s, drawn picture by picture (says nothing about speed). Needs ffmpeg
+//   node tools/lab.mjs webgl              the grass for WebGLRenderer (src/grass-webgl.js): draws, judges, and plants its own faults. No scans needed
 // Also: aa=traa  w=1920  h=1080  chrome=PATH  cpu (no graphics card: slow, for trying whether it runs at all)
 import { spawn, spawnSync } from 'node:child_process'
 import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
@@ -40,15 +41,15 @@ function serve(port, on = {}) {
   return new Promise((ok, no) => { s.on('error', no); s.listen(port, '127.0.0.1', () => ok(s)) })
 }
 /** One visit of the test page. Gives back what it said; throws if it complained, crashed or never finished. */
-async function visit(query, { window = false, minutes = 3 } = {}) {
+async function visit(query, { window = false, minutes = 3, page = '' } = {}) {
   if (!chrome) throw new Error('No Chrome found. Name it: chrome=PATH')
   const leave = await screen(), said = [], bad = []; let child, server, stop
   try {
     const end = new Promise((ok, no) => { stop = { ok, no } }); end.catch(() => {})
     server = await serve(0, { log: (t) => { if (/^(ERROR|WARN)/.test(t)) { bad.push(t); console.error(t); if (/^ERROR/.test(t)) stop.no(new Error('The page failed: ' + t.slice(0, 300))) } else try { said.push(JSON.parse(t)) } catch { said.push(t) } }, done: () => stop.ok() })
-    const profile = join(OUT, 'chrome'), full = new URLSearchParams({ ...Object.fromEntries(['aa', 'w', 'h'].filter((k) => opt[k]).map((k) => [k, opt[k]])), ...query }), url = `http://localhost:${server.address().port}/?${full}`
+    const profile = join(OUT, 'chrome'), full = new URLSearchParams({ ...Object.fromEntries(['aa', 'w', 'h'].filter((k) => opt[k]).map((k) => [k, opt[k]])), ...query }), url = `http://localhost:${server.address().port}/${page}?${full}`
     const flags = ['--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check', '--enable-unsafe-webgpu', '--window-size=2560,1440', '--window-position=0,0', '--force-device-scale-factor=1', '--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding']
-    if (cpu) flags.push('--use-webgpu-adapter=swiftshader', '--use-angle=swiftshader', '--no-sandbox'); else flags.push('--force-high-performance-gpu')
+    if (cpu) flags.push('--use-webgpu-adapter=swiftshader', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'); else flags.push('--force-high-performance-gpu')
     child = spawn(chrome, [...flags, ...(window ? ['--start-fullscreen', '--app=' + url] : ['--headless=new', url])], { stdio: 'ignore', detached: !WIN })
     child.on('error', (e) => stop.no(e))
     const clock = setTimeout(() => stop.no(new Error(`The page did not finish in ${minutes} minutes. It said: ${JSON.stringify(said).slice(0, 400) || 'nothing'}`)), minutes * 60e3)
@@ -98,6 +99,24 @@ const jobs = {
       ok &&= hit; console.log(`${hit ? 'ok  ' : 'MISS'}  ${f || 'no fault planted'}: ${found.length ? found[by ? Math.max(0, found.findIndex((t) => by.test(t))) : 0] : 'nothing found'}${found.length > 1 ? `   (and ${found.length - 1} more)` : ''}`)
     }
     console.log(ok ? 'Every planted fault was found, and nothing was found where none was planted.' : 'A check is blind or cries wolf: mend it before you trust it.'); process.exitCode = ok ? 0 : 1
+  },
+  async webgl() {
+    const see = async (fault) => { const { said, bad } = await visit({ mode: 'check', ...(fault && { fault }) }, { page: 'example/webgl.html', minutes: cpu ? 10 : 3 }), o = said.find((s) => s.shot), out = [], mean = (a) => a.reduce((x, y) => x + y) / 3
+      for (const b of bad) out.push('page: ' + b.slice(0, 200))
+      if (o.gl) out.push('page: WebGL error ' + o.gl)
+      for (const c of [0, 1, 2]) if (Math.abs(o.grass[c] / o.bare[c] - 1) > 0.15) { out.push(`colour: the meadow (${o.grass.map(Math.round)}) is not the colour of its ground (${o.bare.map(Math.round)})`); break }
+      if (o.middle[1] < o.middle[0] * 2) out.push(`detail: no blades to see in the middle (${o.middle.map((v) => v.toFixed(1)).join(' to ')})`)
+      if (o.corner[1] < o.corner[0] * 2) out.push(`edge: no blades in the corner of the picture (${o.corner.map((v) => v.toFixed(1)).join(' to ')})`)
+      if (o.press[0] < 2 || o.press[1] > 0.5 || o.press[2] > 0.5) out.push(`press: trodden grass changes the picture by ${o.press[0].toFixed(1)}, untrodden by ${o.press[1].toFixed(1)}, and risen again by ${o.press[2].toFixed(1)}`)
+      if (o.yard > 12) out.push(`yard: grass on swept ground (differs by ${o.yard.toFixed(0)})`)
+      return { o, out } }
+    let ok = true
+    for (const [f, by] of Object.entries({ '': null, selfread: /^(page|colour)/, nopress: /^press/, everywhere: /^yard/, edges: /^edge/ })) {
+      const { o, out } = await see(f), hit = by ? out.some((t) => by.test(t)) : !out.length; ok &&= hit
+      console.log(`${hit ? 'ok  ' : by ? 'MISS' : 'FAIL'}  ${f || 'no fault planted'}: ${out.join(' | ') || 'nothing found'}`)
+      if (!f) console.log(`      ${o.blades} blades in ${o.squares} of ${o.of} squares. With grass a picture took ${(o.time[1] / o.time[0]).toFixed(2)} times as long as the ground alone (${o.time.map((t) => t.toFixed(1)).join(' to ')} ms${cpu ? ', without a graphics card' : ''}). Open out/webgl.jpg`)
+    }
+    process.exitCode = ok ? 0 : 1
   },
   async pan() {
     const times = +(rest.find((r) => /^\d+$/.test(r)) ?? 1)
