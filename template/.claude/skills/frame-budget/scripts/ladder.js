@@ -1,0 +1,56 @@
+// While people play: is a whole picture too dear for this graphics card, the game goes down a step, and up again when there is room.
+// fitTo() in budget.js decides once, behind the loading screen. A battle that grows, or a camera that goes far out, needs this one.
+//
+//   const ladder = createLadder({ steps: 3 })                      // 0 = everything, 3 = the thriftiest
+//   const watch = watchPictures(renderer, (ms) => ladder.hear(ms))
+//   each picture:  watch.begin(); draw(); watch.end(); apply(ladder.step)
+//
+// Order the steps by what people notice, not by what they save: first what a blind judge could not see. Let what stands in the picture change over
+// a few seconds and a few at a time, never all at once.
+
+/**
+ * budget  milliseconds of the card for one whole picture. room: below this share of it a step back up is tried
+ * calm    so many good readings in a row before that. If the step up was too much, it waits twice as long the next time, so nothing flickers to and fro
+ */
+export function createLadder({ budget = 14, steps, room = 0.55, calm = 6, most = 900 }) {
+  if (!(steps > 0)) throw new Error('createLadder: how many steps are there?')
+  let good = 0, wait = calm, wentUp = false
+  const L = {
+    step: 0,
+    /** One reading, in milliseconds. Gives back the step that counts from now on */
+    hear(ms) {
+      if (ms > budget) {
+        good = 0
+        if (L.step < steps) { if (wentUp) wait = Math.min(most, wait * 2); wentUp = false; L.step++ }
+      } else if (L.step && ms < budget * room) { if (++good >= wait) { good = 0; wentUp = true; L.step-- } } else good = 0
+      return L.step
+    },
+  }
+  return L
+}
+
+/**
+ * Times whole pictures on the card itself, all the time, and nearly for free: one question is under way at once, and nobody waits for the answer.
+ * tell(ms) gets the middle one of `of` pictures. Only WebGLRenderer. `works` is false where the browser has no clock for the card: then stay on step 0 or
+ * let the player choose. For WebGPU take three's own `trackTimestamp`.
+ */
+export function watchPictures(renderer, tell, { of = 40, skip = 10 } = {}) {
+  const gl = renderer.getContext(), ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'), list = []
+  let open = null, busy = null, left = skip
+  return {
+    works: !!ext,
+    /** After a step, a new size or a new view: the next pictures say nothing yet */
+    forget() { list.length = 0; left = skip },
+    begin() {
+      if (!ext) return
+      if (busy && gl.getQueryParameter(busy, gl.QUERY_RESULT_AVAILABLE)) {
+        const ms = gl.getQueryParameter(busy, gl.QUERY_RESULT) / 1e6, broken = gl.getParameter(ext.GPU_DISJOINT_EXT)
+        gl.deleteQuery(busy); busy = null
+        if (!broken && left-- <= 0) list.push(ms)
+        if (list.length >= of) { const mid = list.sort((a, b) => a - b)[of >> 1]; list.length = 0; tell(mid) }
+      }
+      if (!busy && !open && !gl.getQuery(ext.TIME_ELAPSED_EXT, gl.CURRENT_QUERY)) gl.beginQuery(ext.TIME_ELAPSED_EXT, (open = gl.createQuery()))
+    },
+    end() { if (open) { gl.endQuery(ext.TIME_ELAPSED_EXT); busy = open; open = null } },
+  }
+}
