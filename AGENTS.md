@@ -69,6 +69,7 @@ A sync that touches locked files needs the owner's label.
 - `extras/` is not copied into games. `extras/repeatable-game-tests/proof` is the one source of that engine: change it here,
   never only in a game. Its shared lock keeps its name, or old and new copies would draw at the same time.
   `extras/living-terrain` uses the same lock; its `example/expected.json` changes only after somebody opened the pictures.
+  `extras/fast-test-start` must never make a run fail: whatever goes wrong, Chrome starts as always.
 - Adding a file: decide its class in the manifest first. Rules that matter to the owner belong in
   `template/docs/CHARTER.md` and must be enforced by a test or the PR gate, not only written down.
 - Work on a branch and open a PR; CI runs the self-test.
