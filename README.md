@@ -77,6 +77,7 @@ Not copied into games, and no game needs them: tools with their own instructions
 | [repeatable-game-tests](extras/repeatable-game-tests/SKILL.md) | What did this change do? Old against new: rules to the last bit, pictures dot by dot, proved by planted faults. For games from this kit one command sets it up; it fits other browser games, too |
 | [living-terrain](extras/living-terrain/SKILL.md) | Ground like a photo for a Three.js game: grass by the million, land that is green where water gathers, hills without waves, shrubs, light moods, and a lab that proves it. For WebGPU, and the grass also for WebGL with a camera without perspective |
 | [fast-test-start](extras/fast-test-start/SKILL.md) | Do test scripts wait long for the game to appear? Hands finished shaders on from one test Chrome to the next. A probe says first whether it is worth it for your game |
+| [Library catalog](extras/library-catalog/README.md) | When to try a library, where it clashes with the game's own work, and what to test before adopting it |
 
 Every game brings [frame-budget](template/.claude/skills/frame-budget/SKILL.md) with it: what does each part of the picture cost, and
 does the game keep to its number? It also works on any other three.js game: `node template/.claude/skills/frame-budget/scripts/frame.mjs FOLDER`.
